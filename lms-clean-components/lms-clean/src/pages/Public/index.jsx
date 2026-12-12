@@ -1036,12 +1036,14 @@ const Circular3DShowcase = ({ items, onNavigate }) => {
       <div
         style={{
           position: "relative",
-          height: 440,
+          height: 540,
+          padding: "30px 0",
           perspective: "1300px",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          overflow: "hidden",
+          overflowX: "hidden",
+          overflowY: "visible",
         }}
       >
         <div
