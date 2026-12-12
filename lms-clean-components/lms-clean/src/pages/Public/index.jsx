@@ -1,12 +1,33 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { T } from "../../assets/styles/theme";
 import { Btn, Badge, Avatar } from "../../components/UI";
 import { submitContactMessage, getOrganizations, startDemo } from "../../api/auth";
 
-// ─── TILT CARD COMPONENT FOR 360 MOVABLE MOUSE HOVER ───────────────────────────
+// ─── TILT CARD COMPONENT FOR 360 MOVABLE MOUSE HOVER + 3D SCROLL REVEAL ──────
 const TiltCard = ({ children, className, style = {}, ...props }) => {
+  const cardRef = useRef(null);
   const [coords, setCoords] = useState({ x: 0, y: 0 });
   const [isHovered, setIsHovered] = useState(false);
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setIsVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setIsVisible(true);
+          observer.unobserve(el);
+        }
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -30px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const handleMouseMove = (e) => {
     const card = e.currentTarget;
@@ -28,29 +49,41 @@ const TiltCard = ({ children, className, style = {}, ...props }) => {
     setCoords({ x: 0, y: 0 });
   };
 
-  const tiltStyle = isHovered
+  const tiltStyle = !isVisible
     ? {
-      transform: `perspective(1000px) rotateX(${coords.x.toFixed(2)}deg) rotateY(${coords.y.toFixed(2)}deg) translateY(-8px) translateZ(10px)`,
-      borderColor: T.accent + "80",
-      boxShadow: `0 24px 50px rgba(6, 182, 212, 0.25)`,
-      transition: "transform 0.05s ease, border-color 0.4s ease, box-shadow 0.4s ease",
+      opacity: 0,
+      transform: "perspective(1200px) translate3d(0, 64px, -90px) rotateX(14deg) scale(0.94)",
+      transition: "opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1)",
     }
-    : {
-      transform: "perspective(1000px) rotateX(0deg) rotateY(0deg) translateY(0) translateZ(0)",
-      transition: "transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.5s, box-shadow 0.5s",
-    };
+    : isHovered
+      ? {
+        opacity: 1,
+        transform: `perspective(1000px) rotateX(${coords.x.toFixed(2)}deg) rotateY(${coords.y.toFixed(2)}deg) translateY(-8px) translateZ(14px)`,
+        borderColor: "rgba(212, 175, 55, 0.55)",
+        boxShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 28px 60px rgba(0, 0, 0, 0.32), 0 0 28px rgba(212, 175, 55, 0.16)`,
+        transition: "transform 0.05s ease, border-color 0.4s ease, box-shadow 0.4s ease",
+      }
+      : {
+        opacity: 1,
+        transform: "perspective(1000px) rotateX(0deg) rotateY(0deg) translate3d(0, 0, 0) scale(1)",
+        boxShadow: `inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 14px 36px rgba(0, 0, 0, 0.18)`,
+        transition: "opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1), transform 0.85s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.5s, box-shadow 0.5s",
+      };
 
   return (
     <div
+      ref={cardRef}
       className={className}
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       style={{
         background: T.card,
+        backdropFilter: "blur(20px) saturate(140%)",
+        WebkitBackdropFilter: "blur(20px) saturate(140%)",
         border: `1px solid ${T.border}`,
-        borderRadius: 14,
-        padding: 20,
+        borderRadius: 18,
+        padding: 22,
         transformStyle: "preserve-3d",
         ...style,
         ...tiltStyle,
@@ -187,12 +220,7 @@ const Icons = {
 };
 
 // ─── NAVBAR ───────────────────────────────────────────────────────────────────
-const NAV_LINKS =
-  [
-    //"Home",
-    // "About", "Academics", "Achievements", "Members", "Gallery",
-    // "Contact"
-  ];
+const NAV_LINKS = ["Home", "Service", "Our Product", "About", "Contact"];
 
 const PublicNav = ({ current, onNavigate, onGoToLogin, showDemoBtn, onStartDemo }) => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -236,11 +264,11 @@ const PublicNav = ({ current, onNavigate, onGoToLogin, showDemoBtn, onStartDemo 
       >
         {/* Logo */}
         <div
+          className="nav-logo"
           style={{
             display: "flex",
             alignItems: "center",
             gap: 12,
-            marginLeft: 150,
             fontFamily: "Syne",
             fontSize: 20,
             fontWeight: 900,
@@ -248,7 +276,10 @@ const PublicNav = ({ current, onNavigate, onGoToLogin, showDemoBtn, onStartDemo 
           }}
           onClick={() => onNavigate("home")}
         >
-          <img src="zenlogo.png" alt="image" height={60} width={80} />
+          <img src="zenlogo.png" alt="Zenelait LMS" height={60} width={80} />
+          <span className="lms-stat-gradient" style={{ letterSpacing: "0.5px", whiteSpace: "nowrap" }}>
+            Zenelait LMS
+          </span>
         </div>
 
         {/* Desktop Menu */}
@@ -482,6 +513,14 @@ const PublicNav = ({ current, onNavigate, onGoToLogin, showDemoBtn, onStartDemo 
       {/* Responsive CSS */}
       <style>
         {`
+          .nav-logo {
+            margin-left: 24px;
+          }
+          @media (max-width: 960px) {
+            .nav-logo {
+              margin-left: 0;
+            }
+          }
           @media (max-width: 768px) {
             .desktop-menu,
             .desktop-login {
@@ -499,7 +538,7 @@ const PublicNav = ({ current, onNavigate, onGoToLogin, showDemoBtn, onStartDemo 
 };
 
 // ─── FOOTER ───────────────────────────────────────────────────────────────────
-const PublicFooter = () => {
+const PublicFooter = ({ onNavigate }) => {
   const [isMobile, setIsMobile] = useState(window.innerWidth < 768);
 
   useEffect(() => {
@@ -507,6 +546,37 @@ const PublicFooter = () => {
     window.addEventListener("resize", handler);
     return () => window.removeEventListener("resize", handler);
   }, []);
+
+  const footerCols = [
+    {
+      h: "Explore",
+      items: [
+        { label: "Home", page: "home" },
+        { label: "Service", page: "service" },
+        { label: "Our Product", page: "our product" },
+        { label: "About", page: "about" },
+        { label: "Contact", page: "contact" },
+      ],
+    },
+    {
+      h: "LMS Portals",
+      items: [
+        { label: "Student Portal", page: "service" },
+        { label: "Teacher Portal", page: "service" },
+        { label: "Parent Wallet", page: "service" },
+        { label: "Admin Console", page: "service" },
+      ],
+    },
+    {
+      h: "Products",
+      items: [
+        { label: "Zenelait ERP", page: "our product" },
+        { label: "Hospital HMS", page: "our product" },
+        { label: "AI CRM & HRMS", page: "our product" },
+        { label: "Rideuu & School Cab", page: "our product" },
+      ],
+    },
+  ];
 
   return (
     <footer style={{ background: T.bg2, borderTop: `1px solid ${T.border}`, padding: isMobile ? "48px 24px 24px" : "60px 60px 32px", marginTop: 80, position: "relative", zIndex: 5 }}>
@@ -519,29 +589,26 @@ const PublicFooter = () => {
       }}>
         {/* Brand block — full width on mobile */}
         <div style={{ gridColumn: isMobile ? "1 / -1" : "auto" }}>
-          <div style={{ fontFamily: "Syne", fontSize: 20, fontWeight: 900, marginBottom: 16 }}>
-            <img src="logo.png" alt="image" height={60} width={130} style={{ borderRadius: 10 }} />
+          <div style={{ fontFamily: "Syne", fontSize: 20, fontWeight: 900, marginBottom: 16, display: "flex", alignItems: "center", gap: 10 }}>
+            <img src="logo.png" alt="Zenelait LMS" height={52} width={115} style={{ borderRadius: 10 }} />
           </div>
           <p style={{ fontSize: 13, color: T.muted, lineHeight: 1.8, maxWidth: 280 }}>
-            Enterprise-grade Learning Management System powering interactive education globally.
+            Enterprise-grade Learning Management System &amp; multi-product software suite powering education and businesses globally.
           </p>
         </div>
 
-        {[
-          { h: "Platform", l: ["Students", "Teachers", "Parents", "Admin"] },
-          { h: "Company", l: ["About Us", "Team", "Awards", "Blog"] },
-          { h: "Legal", l: ["Privacy Policy", "Terms", "Cookies"] },
-        ].map(col => (
+        {footerCols.map(col => (
           <div key={col.h}>
             <div style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1.5, color: T.muted, marginBottom: 18 }}>
               {col.h}
             </div>
-            {col.l.map(l => (
-              <div key={l}
+            {col.items.map(item => (
+              <div key={item.label}
+                onClick={() => onNavigate && onNavigate(item.page)}
                 style={{ fontSize: 13, color: T.muted, marginBottom: 10, cursor: "pointer", transition: "color .2s" }}
                 onMouseEnter={e => e.target.style.color = T.accent}
                 onMouseLeave={e => e.target.style.color = T.muted}
-              >{l}</div>
+              >{item.label}</div>
             ))}
           </div>
         ))}
@@ -554,92 +621,914 @@ const PublicFooter = () => {
   );
 };
 
-// ─── HOME PAGE ────────────────────────────────────────────────────────────────
-export const Home = ({ onLogin, showDemoBtn, onStartDemo }) => (
-  <div className="animated-fade-in" style={{ position: "relative" }}>
-    {/* HERO */}
-    <section style={{ minHeight: "92vh", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden", background: `radial-gradient(ellipse 80% 80% at 50% -10%, rgba(124,58,237,.22) 0%, transparent 75%), radial-gradient(ellipse 60% 60% at 85% 85%, rgba(6,182,212,.1) 0%, transparent 60%)` }}>
-      {/* Dynamic Animated background nodes */}
-      <div className="lms-glow-orb purple" style={{ top: "15%", left: "8%" }} />
-      <div className="lms-glow-orb cyan" style={{ bottom: "20%", right: "10%" }} />
+// ─── LMS SERVICES DATA ────────────────────────────────────────────────────────
+const SERVICES_DATA = [
+  {
+    icon: Icons.course,
+    title: "Course & Curriculum Management",
+    badge: "Academic Delivery",
+    desc: "Organize subjects, chapters, video lessons, PDFs, and study materials in one structured learning hub.",
+    capabilities: [
+      "Module & chapter-wise course builder",
+      "Video lectures, notes & downloadable PDFs",
+      "Assignment uploads & submission tracking",
+      "Student completion & progress bars",
+    ],
+    color: T.primaryL,
+  },
+  {
+    icon: Icons.assessment,
+    title: "Online Exams & Assessments",
+    badge: "Smart Evaluation",
+    desc: "Conduct timed quizzes, tests, and full exams with instant auto-grading and detailed performance reports.",
+    capabilities: [
+      "MCQ, descriptive & timed online tests",
+      "Automated grading & instant scorecards",
+      "Question banks & randomized test sets",
+      "Rankings, pass/fail & skill analytics",
+    ],
+    color: T.accent,
+  },
+  {
+    icon: Icons.video,
+    title: "Live Classes & Video Learning",
+    badge: "Interactive Classroom",
+    desc: "Deliver seamless virtual classes with real-time engagement and recorded session replays.",
+    capabilities: [
+      "Scheduled live classroom sessions",
+      "Recorded lecture library for revision",
+      "Real-time doubt clearing & Q&A",
+      "Batch & timetable synchronization",
+    ],
+    color: T.accentR,
+  },
+  {
+    icon: Icons.analytics,
+    title: "Attendance & Performance Analytics",
+    badge: "Progress Tracking",
+    desc: "Monitor daily attendance, exam trends, and batch-wide academic growth in real time.",
+    capabilities: [
+      "One-click daily & subject attendance",
+      "Student & batch performance dashboards",
+      "Early alerts for low attendance or scores",
+      "Exportable academic & audit reports",
+    ],
+    color: T.accentY,
+  },
+  {
+    icon: Icons.cert,
+    title: "Digital Certificates & Credentials",
+    badge: "Verified Awards",
+    desc: "Automatically issue branded, verifiable digital certificates when students complete courses or milestones.",
+    capabilities: [
+      "Custom certificate templates & branding",
+      "Auto-issuance on course completion",
+      "Instant PDF download & print support",
+      "Unique certificate ID verification",
+    ],
+    color: T.accentG,
+  },
+  {
+    icon: Icons.shield,
+    title: "Parent Wallet & Fee Payments",
+    badge: "Finance & Receipts",
+    desc: "Simplify tuition fees, wallet top-ups, and payment tracking with integrated online checkout.",
+    capabilities: [
+      "Razorpay online fee & course payments",
+      "Dedicated parent wallet & transaction history",
+      "Automated payment receipts & invoices",
+      "Fee due reminders & admin reconciliation",
+    ],
+    color: T.primaryL,
+  },
+  {
+    icon: Icons.code,
+    title: "AI Learning Assistant",
+    badge: "24/7 AI Tutor",
+    desc: "Built-in AI assistant to help students, teachers, and admins with instant answers and smart workflows.",
+    capabilities: [
+      "Instant 24/7 student doubt resolution",
+      "Smart study summaries & topic help",
+      "Teacher & admin productivity assistance",
+      "Context-aware guidance inside the portal",
+    ],
+    color: T.accent,
+  },
+  {
+    icon: Icons.chat,
+    title: "Forum, Messaging & Alerts",
+    badge: "Campus Community",
+    desc: "Keep students, teachers, and parents connected with forums, announcements, and instant notifications.",
+    capabilities: [
+      "Interactive course discussion forums",
+      "In-app notifications & email alerts",
+      "Parent-teacher communication updates",
+      "Organization-wide announcements",
+    ],
+    color: T.accentG,
+  },
+];
 
-      <div style={{ textAlign: "center", maxWidth: 900, padding: "0 24px", position: "relative", zIndex: 2 }}>
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 10, background: "rgba(124,58,237,.12)", border: `1px solid rgba(124,58,237,.25)`, borderRadius: 50, padding: "8px 20px", fontSize: 12, fontWeight: 700, color: T.primaryL, marginBottom: 32, animation: "bounce 2s infinite" }}>
-          <span style={{ width: 8, height: 8, borderRadius: "50%", background: T.accent, animation: "pulseDot 1.5s infinite", display: "inline-block" }} />
-          Enterprise Learning Management System
-        </div>
+// ─── PRODUCTS DATA ────────────────────────────────────────────────────────────
+const PRODUCTS_DATA = [
+  {
+    icon: Icons.assessment,
+    name: "Zenelait ERP",
+    tag: "Enterprise Suite",
+    desc: "All-in-one enterprise resource planning software connecting finance, inventory, procurement, and multi-branch operations in real time.",
+    features: ["Multi-Branch Control", "Inventory & Stock", "Finance & Accounts", "Role-Based Access"],
+    color: T.primaryL,
+  },
+  {
+    icon: Icons.course,
+    name: "LMS",
+    tag: "EdTech Flagship",
+    desc: "AI-powered Learning Management System built for schools, colleges, and training institutes with dedicated portals for every role.",
+    features: ["Courses & Live Classes", "Online Assessments", "Parent Wallet & Alerts", "Digital Certificates"],
+    color: T.accent,
+  },
+  {
+    icon: Icons.shield,
+    name: "Hospital HMS",
+    tag: "Healthcare",
+    desc: "Complete Hospital Management System streamlining patient registration, OPD/IPD, doctor schedules, pharmacy, lab reports, and billing.",
+    features: ["OPD / IPD & EMR", "Lab & Pharmacy Sync", "Doctor Scheduling", "Insurance & Billing"],
+    color: T.accentG,
+  },
+  {
+    icon: Icons.analytics,
+    name: "Billing Software",
+    tag: "POS & GST",
+    desc: "Lightning-fast billing and invoicing platform for retail, wholesale, and service businesses with automated GST filing and stock alerts.",
+    features: ["GST Invoicing & POS", "Thermal & PDF Bills", "Due Reminders", "Tax & Profit Reports"],
+    color: T.accentY,
+  },
+  {
+    icon: Icons.database,
+    name: "HRMS",
+    tag: "Workforce & Payroll",
+    desc: "Modern Human Resource Management System automating attendance, shift rosters, leave approvals, payroll, and employee performance.",
+    features: ["Biometric & Geo Attendance", "1-Click Payroll", "Leave & Shift Rosters", "Appraisal Tracking"],
+    color: T.accentR,
+  },
+  {
+    icon: Icons.chat,
+    name: "AI CRM",
+    tag: "Intelligent Sales",
+    desc: "AI-driven Customer Relationship Management that scores leads, automates WhatsApp/email follow-ups, and forecasts revenue.",
+    features: ["AI Lead Scoring", "Automated Follow-ups", "Visual Sales Pipeline", "Omnichannel Inbox"],
+    color: T.primaryL,
+  },
+  {
+    icon: Icons.mobile,
+    name: "Rideuu",
+    tag: "On-Demand Mobility",
+    desc: "Complete ride-hailing and taxi dispatch platform with passenger app, driver app, live GPS tracking, dynamic pricing, and wallet payouts.",
+    features: ["Live GPS Dispatch", "Rider & Driver Apps", "Dynamic Fare Engine", "In-App Wallet & SOS"],
+    color: T.accent,
+  },
+  {
+    icon: Icons.cloud,
+    name: "School Cab",
+    tag: "Student Transport",
+    desc: "Smart school bus and cab tracking solution ensuring student safety with live route tracking, instant parent alerts, and attendance logs.",
+    features: ["Live Bus/Cab Tracking", "Pickup & Drop Alerts", "Route Geofencing", "Driver Verification"],
+    color: T.accentG,
+  },
+];
 
-        <h1 className="lms-text-animated-gradient" style={{ fontSize: "clamp(38px,6.5vw,74px)", fontWeight: 900, lineHeight: 1.1, marginBottom: 28, letterSpacing: "-1.5px" }}>
-          Transform Education with<br /> ZenelaitInfoTech
-        </h1>
+// ─── SERVICE PAGE ─────────────────────────────────────────────────────────────
+export const Service = ({ onLogin, showDemoBtn, onStartDemo }) => (
+  <div className="animated-fade-in lms-3d-section" style={{ position: "relative", padding: "80px 24px 100px", maxWidth: 1240, margin: "0 auto" }}>
+    <div className="lms-glow-orb cyan" style={{ top: "8%", left: "5%" }} />
+    <div className="lms-glow-orb purple" style={{ bottom: "10%", right: "5%" }} />
+    <div style={{ textAlign: "center", marginBottom: 56 }}>
+      <Badge type="primary">LMS Services</Badge>
+      <h2 className="lms-text-animated-gradient" style={{ fontFamily: "Syne", fontSize: "clamp(32px, 4.5vw, 46px)", fontWeight: 900, margin: "14px 0 0", letterSpacing: "-0.5px", display: "block" }}>
+        Services Provided in Zenelait LMS
+      </h2>
+      <p style={{ fontSize: 15, color: T.muted, marginTop: 14, maxWidth: 680, marginInline: "auto", lineHeight: 1.75 }}>
+        Everything your institution needs inside one unified Learning Management System—from courses, live classes, and online exams to attendance, parent wallets, certificates, and AI assistance.
+      </p>
+    </div>
 
-        <p style={{ fontSize: 18, color: T.muted, maxWidth: 580, margin: "0 auto 40px", lineHeight: 1.75, textAlign: "center" }}>
-          An all-in-one AI-integrated learning network supporting smart workflows for students, teachers, parents, and administrative staff.
-        </p>
-
-        <div style={{ display: "flex", gap: 18, justifyContent: "center", flexWrap: "wrap" }}>
-          <Btn variant="primary" size="xl" onClick={onLogin} style={{ transform: "scale(1)", transition: "transform .2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.05)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>Get Started →</Btn>
-          {showDemoBtn && (
-            <Btn onClick={onStartDemo} style={{ transform: "scale(1)", transition: "transform .2s", background: `linear-gradient(135deg, ${T.accent}, ${T.primaryL})`, border: "none", color: "#fff" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.05)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>Start Free Demo 🚀</Btn>
-          )}
-          <Btn variant="ghost" size="xl" style={{ transform: "scale(1)", transition: "transform .2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.05)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>Watch Demo ▶</Btn>
-        </div>
-
-        <div style={{ display: "flex", gap: 48, justifyContent: "center", marginTop: 70, flexWrap: "wrap" }}>
-          {[["12K+", "Active Students"], ["450+", "Courses"], ["98%", "Satisfaction"], ["85+", "Expert Teachers"]].map(([n, l]) => (
-            <div key={l} style={{ textAlign: "center" }} className="lms-float">
-              <div style={{ fontFamily: "Syne", fontSize: 38, fontWeight: 900, background: `linear-gradient(135deg, ${T.accent}, ${T.primaryL})`, WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{n}</div>
-              <div style={{ fontSize: 13, color: T.muted, marginTop: 4, fontWeight: 500 }}>{l}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-    <About />
-    <Achievements />
-
-    {/* FEATURES */}
-    <section style={{ padding: "100px 24px", maxWidth: 1200, margin: "0 auto", position: "relative" }}>
-      <div style={{ textAlign: "center", marginBottom: 60 }}>
-        <Badge type="primary">Platform Features</Badge>
-        <h2 style={{ fontFamily: "Syne", fontSize: 40, fontWeight: 800, margin: "14px 0", letterSpacing: "-0.5px" }}>Everything You Need to Succeed</h2>
-      </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 24 }}>
-        {[
-          { icon: Icons.course, title: "LMS Software", desc: "Seamlessly organize lectures, assets, files, exams, and record logs with auto-save support.", color: T.primaryL },
-          { icon: Icons.analytics, title: "Billing Softwares", desc: "Create invoices, track payments, and manage your billing process effortlessly.", color: T.accent },
-          { icon: Icons.assessment, title: "ERP Softwares", desc: "Streamline administrative tasks and enhance school management efficiency.", color: T.accentR },
-          { icon: Icons.chat, title: "CRM Applications", desc: "Foster engagement through interactive discussions,forums, messages", color: T.accentY },
-          { icon: Icons.video, title: "Riding Customized Applications", desc: "Built to deliver scalable performance and flexible configuration for any business model.", color: T.accent },
-          { icon: Icons.cert, title: "Ecommerce Platform", desc: "Empower businesses to showcase products, manage inventory, and drive sales with ease.", color: T.accentG },
-        ].map((f, idx) => (
-          <TiltCard key={idx} className="interactive-card" style={{ padding: 30, background: T.bg2 }}>
-            <div className="feature-icon-box" style={{ width: 54, height: 54, borderRadius: 14, background: `${f.color}16`, display: "flex", alignItems: "center", justifyContent: "center", color: f.color, marginBottom: 20 }}>
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(290px, 1fr))", gap: 24, marginBottom: 56 }}>
+      {SERVICES_DATA.map((f, idx) => (
+        <TiltCard
+          key={idx}
+          className="interactive-card lms-3d-card-motion"
+          style={{ padding: 28, background: T.bg2, animationDelay: `${idx * 0.18}s` }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
+            <div className="feature-icon-box" style={{ width: 54, height: 54, borderRadius: 14, background: `${f.color}16`, display: "flex", alignItems: "center", justifyContent: "center", color: f.color }}>
               {f.icon(f.color)}
             </div>
-            <h3 style={{ fontSize: 18, fontWeight: 800, fontFamily: "Syne", marginBottom: 10 }}>{f.title}</h3>
-            <p style={{ fontSize: 13.5, color: T.muted, lineHeight: 1.7 }}>{f.desc}</p>
-          </TiltCard>
-        ))}
-      </div>
-    </section>
-    <Gallery />
+            <span style={{ fontSize: 11, fontWeight: 700, padding: "5px 10px", borderRadius: 999, background: `${f.color}18`, color: f.color, border: `1px solid ${f.color}35` }}>
+              {f.badge}
+            </span>
+          </div>
+          <h3 style={{ fontSize: 19, fontWeight: 800, fontFamily: "Syne", marginBottom: 8 }}>{f.title}</h3>
+          <p style={{ fontSize: 13.5, color: T.muted, lineHeight: 1.65, marginBottom: 16 }}>{f.desc}</p>
+          <div style={{ borderTop: `1px solid ${T.border}`, paddingTop: 14, display: "flex", flexDirection: "column", gap: 8 }}>
+            {f.capabilities.map((cap, cIdx) => (
+              <div key={cIdx} style={{ display: "flex", alignItems: "flex-start", gap: 8, fontSize: 12.5, color: T.text, lineHeight: 1.45 }}>
+                <span style={{ color: f.color, fontWeight: 800, marginTop: 1 }}>✓</span>
+                <span>{cap}</span>
+              </div>
+            ))}
+          </div>
+        </TiltCard>
+      ))}
+    </div>
 
-    {/* STATS BANNER */}
-    <div style={{ margin: "0 24px 100px" }} className="stats-banner-wrap">
-      <div className="stats-banner" style={{ padding: "64px 24px" }}>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 36, textAlign: "center", position: "relative", zIndex: 2 }}>
-          {[["12,000+", "Students Enrolled"], ["450+", "Courses Available"], ["85+", "Expert Instructors"], ["98%", "Satisfaction Rate"], ["5,000+", "Certifications Issued"]].map(([n, l], idx) => (
-            <div key={idx} className="lms-float" style={{ animationDelay: `${idx * 0.2}s` }}>
-              <div style={{ fontFamily: "sans-serif", fontSize: 26, fontWeight: 900, background: "linear-gradient(135deg,#fff,#06B6D4)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{n}</div>
-              <div style={{ fontSize: 13, color: "rgba(255,255,255,.7)", marginTop: 6, fontWeight: 500 }}>{l}</div>
-            </div>
-          ))}
-        </div>
-      </div>
+    <div style={{ textAlign: "center", display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
+      <Btn variant="primary" size="lg" onClick={onLogin}>Get Started →</Btn>
+      {showDemoBtn && (
+        <Btn size="lg" onClick={onStartDemo} style={{ background: `linear-gradient(135deg, ${T.accent}, ${T.primaryL})`, border: "none", color: "#fff" }}>
+          Start Free Demo 🚀
+        </Btn>
+      )}
     </div>
   </div>
 );
+
+// ─── OUR PRODUCT PAGE ─────────────────────────────────────────────────────────
+export const OurProduct = ({ onLogin, showDemoBtn, onStartDemo }) => (
+  <div className="animated-fade-in lms-3d-section" style={{ position: "relative", padding: "80px 24px 100px", maxWidth: 1240, margin: "0 auto" }}>
+    <div className="lms-glow-orb purple" style={{ top: "6%", right: "6%" }} />
+    <div className="lms-glow-orb cyan" style={{ bottom: "12%", left: "6%" }} />
+    <div style={{ textAlign: "center", marginBottom: 56 }}>
+      <Badge type="info">Our Products</Badge>
+      <h2 className="lms-text-animated-gradient" style={{ fontFamily: "Syne", fontSize: "clamp(32px, 4.5vw, 46px)", fontWeight: 900, margin: "14px 0 0", letterSpacing: "-0.5px", display: "block" }}>
+        Zenelait Product Suite
+      </h2>
+      <p style={{ fontSize: 15, color: T.muted, marginTop: 14, maxWidth: 660, marginInline: "auto", lineHeight: 1.75 }}>
+        Ready-to-deploy, enterprise-grade software products crafted by Zenelait InfoTech to power schools, hospitals, businesses, and mobility fleets.
+      </p>
+    </div>
+
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 24, marginBottom: 56 }}>
+      {PRODUCTS_DATA.map((p, idx) => (
+        <TiltCard
+          key={p.name}
+          className="interactive-card lms-3d-card-motion"
+          style={{ padding: 28, background: T.bg2, animationDelay: `${idx * 0.16}s`, display: "flex", flexDirection: "column", justifyContent: "space-between" }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
+              <div className="feature-icon-box" style={{ width: 52, height: 52, borderRadius: 14, background: `${p.color}18`, display: "flex", alignItems: "center", justifyContent: "center", color: p.color }}>
+                {p.icon(p.color)}
+              </div>
+              <span style={{ fontSize: 11, fontWeight: 700, padding: "5px 11px", borderRadius: 999, background: `${p.color}18`, color: p.color, border: `1px solid ${p.color}35` }}>
+                {p.tag}
+              </span>
+            </div>
+            <h3 style={{ fontSize: 20, fontWeight: 800, fontFamily: "Syne", marginBottom: 10 }}>{p.name}</h3>
+            <p style={{ fontSize: 13.5, color: T.muted, lineHeight: 1.68, marginBottom: 18 }}>{p.desc}</p>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
+              {p.features.map((feat) => (
+                <span
+                  key={feat}
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 600,
+                    padding: "4px 10px",
+                    borderRadius: 8,
+                    background: T.bg3,
+                    border: `1px solid ${T.border}`,
+                    color: T.text,
+                  }}
+                >
+                  {feat}
+                </span>
+              ))}
+            </div>
+          </div>
+          <Btn
+            variant="ghost"
+            size="sm"
+            onClick={showDemoBtn ? onStartDemo : onLogin}
+            style={{ width: "100%", justifyContent: "center", borderColor: `${p.color}45`, color: p.color }}
+          >
+            Explore {p.name} →
+          </Btn>
+        </TiltCard>
+      ))}
+    </div>
+
+    <div style={{ textAlign: "center", display: "flex", gap: 16, justifyContent: "center", flexWrap: "wrap" }}>
+      <Btn variant="primary" size="lg" onClick={onLogin}>Launch Portal →</Btn>
+      {showDemoBtn && (
+        <Btn size="lg" onClick={onStartDemo} style={{ background: `linear-gradient(135deg, ${T.accent}, ${T.primaryL})`, border: "none", color: "#fff" }}>
+          Book Live Product Demo 🚀
+        </Btn>
+      )}
+    </div>
+  </div>
+);
+
+// ─── ROLE PREVIEW DATA FOR LANDING HERO ───────────────────────────────────────
+const HERO_ROLE_PREVIEWS = {
+  Student: {
+    color: T.accent,
+    title: "Student Learning Hub",
+    subtitle: "Live classes, AI doubt tutor, exams & certificates",
+    metrics: [
+      { label: "Course Progress", value: "92%" },
+      { label: "Attendance", value: "96%" },
+      { label: "Certificates", value: "6 Earned" },
+    ],
+    highlights: ["AI Study Assistant Active", "Next Live Class: 4:00 PM", "Instant Exam Scorecards"],
+  },
+  Teacher: {
+    color: T.accentG,
+    title: "Faculty Command Center",
+    subtitle: "Smart grading, attendance, materials & batch insights",
+    metrics: [
+      { label: "Active Batches", value: "8" },
+      { label: "Avg. Score", value: "88%" },
+      { label: "Graded Today", value: "42" },
+    ],
+    highlights: ["1-Click Daily Attendance", "Auto-Graded Question Banks", "Upload Videos & PDFs"],
+  },
+  Parent: {
+    color: T.accentY,
+    title: "Parent Visibility & Wallet",
+    subtitle: "Real-time attendance alerts, marks & online fee payments",
+    metrics: [
+      { label: "Wallet Balance", value: "₹4,500" },
+      { label: "Term Fee", value: "Paid ✓" },
+      { label: "Rank", value: "Top 5%" },
+    ],
+    highlights: ["Instant Absence Alerts", "Razorpay Fee Checkout", "Direct Teacher Updates"],
+  },
+  Admin: {
+    color: T.primaryL,
+    title: "Campus Admin Console",
+    subtitle: "Multi-branch control, revenue analytics & role permissions",
+    metrics: [
+      { label: "Students", value: "1,420" },
+      { label: "Fee Collection", value: "98.4%" },
+      { label: "Uptime", value: "99.9%" },
+    ],
+    highlights: ["Automated Fee Reminders", "Custom Certificate Templates", "Live Revenue Dashboard"],
+  },
+};
+
+// ─── 3D CIRCULAR SCROLL-ROTATING CARD SHOWCASE ────────────────────────────────
+const Circular3DShowcase = ({ items, onNavigate }) => {
+  const ringRef = useRef(null);
+  const manualRef = useRef(0);
+  const [radius, setRadius] = useState(() => (window.innerWidth < 640 ? 210 : 340));
+
+  useEffect(() => {
+    const onResize = () => setRadius(window.innerWidth < 640 ? 210 : 340);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+
+  useEffect(() => {
+    let rafId = null;
+    const updateRotation = () => {
+      if (ringRef.current) {
+        const scrollAngle = (window.scrollY || 0) * 0.22;
+        const totalY = -(scrollAngle + manualRef.current);
+        ringRef.current.style.transform = `rotateX(-6deg) rotateY(${totalY.toFixed(2)}deg)`;
+      }
+      rafId = null;
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateRotation);
+    };
+
+    updateRotation();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  const spinBy = (deg) => {
+    manualRef.current += deg;
+    if (ringRef.current) {
+      const scrollAngle = (window.scrollY || 0) * 0.22;
+      const totalY = -(scrollAngle + manualRef.current);
+      ringRef.current.style.transform = `rotateX(-6deg) rotateY(${totalY.toFixed(2)}deg)`;
+    }
+  };
+
+  const step = 360 / items.length;
+
+  return (
+    <section style={{ padding: "70px 24px 50px", maxWidth: 1240, margin: "0 auto", position: "relative" }}>
+      <div style={{ textAlign: "center", marginBottom: 30 }}>
+        <Badge type="info">3D Orbital Showcase</Badge>
+        <h2 style={{ fontFamily: "Syne", fontSize: "clamp(28px, 4vw, 38px)", fontWeight: 900, margin: "12px 0 8px" }}>
+          Scroll to Spin Our 3D Product Ring
+        </h2>
+        <p style={{ fontSize: 13.5, color: T.muted, maxWidth: 540, margin: "0 auto" }}>
+          Move your mouse wheel down to rotate all 8 Zenelait platforms in 3D space.
+        </p>
+      </div>
+
+      <div
+        style={{
+          position: "relative",
+          height: 310,
+          perspective: "1300px",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          ref={ringRef}
+          style={{
+            position: "relative",
+            width: 220,
+            height: 220,
+            transformStyle: "preserve-3d",
+            transition: "transform 0.12s ease-out",
+          }}
+        >
+          {items.map((item, idx) => {
+            const angle = idx * step;
+            return (
+              <div
+                key={item.name}
+                onClick={() => onNavigate && onNavigate("our product")}
+                className="lms-reel-card"
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  padding: "20px 18px",
+                  borderRadius: 18,
+                  background: T.card,
+                  backdropFilter: "blur(20px) saturate(140%)",
+                  WebkitBackdropFilter: "blur(20px) saturate(140%)",
+                  border: `1px solid ${T.border}`,
+                  boxShadow: "inset 0 1px 0 rgba(255,255,255,0.16), 0 18px 40px rgba(0,0,0,0.28)",
+                  transform: `rotateY(${angle}deg) translateZ(${radius}px)`,
+                  backfaceVisibility: "visible",
+                  cursor: "pointer",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ width: 42, height: 42, borderRadius: 12, background: `${item.color}18`, display: "flex", alignItems: "center", justifyContent: "center", color: item.color }}>
+                    {item.icon(item.color)}
+                  </div>
+                  <span style={{ fontSize: 10, fontWeight: 800, color: item.color, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                    {item.tag}
+                  </span>
+                </div>
+                <div>
+                  <div style={{ fontFamily: "Syne", fontSize: 16, fontWeight: 800, color: T.text, marginBottom: 6 }}>
+                    {item.name}
+                  </div>
+                  <div style={{ fontSize: 11.5, color: T.muted, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                    {item.desc}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div style={{ display: "flex", justifyContent: "center", gap: 12, marginTop: 14 }}>
+        <Btn variant="ghost" size="sm" onClick={() => spinBy(-45)}>‹ Rotate Left</Btn>
+        <Btn variant="ghost" size="sm" onClick={() => spinBy(45)}>Rotate Right ›</Btn>
+      </div>
+    </section>
+  );
+};
+
+// ─── HOME PAGE ────────────────────────────────────────────────────────────────
+export const Home = ({ onLogin, showDemoBtn, onStartDemo, onNavigate }) => {
+  const [activeRole, setActiveRole] = useState("Student");
+  const [showTourModal, setShowTourModal] = useState(false);
+  const roleData = HERO_ROLE_PREVIEWS[activeRole];
+
+  return (
+    <div className="animated-fade-in" style={{ position: "relative" }}>
+      {/* HERO */}
+      <section style={{ minHeight: "90vh", display: "flex", alignItems: "center", justifyContent: "center", position: "relative", overflow: "hidden", padding: "56px 24px", background: `radial-gradient(ellipse 80% 80% at 50% -10%, rgba(124,58,237,.22) 0%, transparent 75%), radial-gradient(ellipse 60% 60% at 85% 85%, rgba(6,182,212,.1) 0%, transparent 60%)` }}>
+        <div className="lms-glow-orb purple" style={{ top: "15%", left: "8%" }} />
+        <div className="lms-glow-orb cyan" style={{ bottom: "20%", right: "10%" }} />
+
+        <div className="hero-split-grid" style={{ maxWidth: 1240, width: "100%", margin: "0 auto", display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 48, alignItems: "center", position: "relative", zIndex: 2 }}>
+          {/* Left Hero Column */}
+          <div>
+            <div style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 10,
+              background: "rgba(212, 175, 55, 0.08)",
+              border: "1px solid rgba(212, 175, 55, 0.35)",
+              backdropFilter: "blur(12px)",
+              borderRadius: 50,
+              padding: "8px 18px",
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: "0.14em",
+              textTransform: "uppercase",
+              color: "#D4AF37",
+              marginBottom: 26,
+            }}>
+              <span style={{ width: 7, height: 7, borderRadius: "50%", background: "#D4AF37", animation: "pulseDot 1.8s infinite", display: "inline-block" }} />
+              Enterprise Learning &amp; Software Suite
+            </div>
+
+            <h1 className="lms-text-animated-gradient" style={{ fontSize: "clamp(36px,5.2vw,64px)", fontWeight: 900, lineHeight: 1.08, marginBottom: 24, letterSpacing: "-1.5px" }}>
+              Transform Education with<br /> ZenelaitInfoTech
+            </h1>
+
+            <p style={{ fontSize: 17, color: T.muted, maxWidth: 560, marginBottom: 34, lineHeight: 1.75 }}>
+              An all-in-one AI-integrated learning network supporting smart workflows for students, teachers, parents, and administrative staff.
+            </p>
+
+            <div style={{ display: "flex", gap: 14, flexWrap: "wrap", marginBottom: 38 }}>
+              <Btn variant="primary" size="xl" onClick={onLogin} style={{ transform: "scale(1)", transition: "transform .2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.05)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>Get Started →</Btn>
+              {showDemoBtn && (
+                <Btn onClick={onStartDemo} style={{ transform: "scale(1)", transition: "transform .2s", background: `linear-gradient(135deg, ${T.accent}, ${T.primaryL})`, border: "none", color: "#fff" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.05)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>Start Free Demo 🚀</Btn>
+              )}
+              <Btn variant="ghost" size="xl" onClick={() => setShowTourModal(true)} style={{ transform: "scale(1)", transition: "transform .2s" }} onMouseEnter={e => e.currentTarget.style.transform = "scale(1.05)"} onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>Watch Demo ▶</Btn>
+            </div>
+
+            <div style={{ display: "flex", gap: 32, flexWrap: "wrap" }}>
+              {[["12K+", "Active Students"], ["450+", "Courses"], ["98%", "Satisfaction"], ["85+", "Expert Teachers"]].map(([n, l]) => (
+                <div key={l} className="lms-float">
+                  <div className="lms-stat-gradient" style={{ fontFamily: "Syne", fontSize: 32, fontWeight: 900 }}>{n}</div>
+                  <div style={{ fontSize: 12.5, color: T.muted, marginTop: 2, fontWeight: 600 }}>{l}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Right Hero Column: Interactive 3D Live Platform Preview */}
+          <TiltCard className="interactive-card" style={{ padding: 26, background: T.bg2, borderRadius: 20 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 18 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#EF4444" }} />
+                <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#F59E0B" }} />
+                <span style={{ width: 10, height: 10, borderRadius: "50%", background: "#10B981" }} />
+                <span style={{ fontSize: 11.5, fontWeight: 700, color: T.muted, marginLeft: 8 }}>LIVE PLATFORM PREVIEW</span>
+              </div>
+              <Badge type="info">v2.1 Live</Badge>
+            </div>
+
+            {/* Role Switcher Tabs */}
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 20 }}>
+              {Object.keys(HERO_ROLE_PREVIEWS).map((role) => {
+                const active = activeRole === role;
+                const col = HERO_ROLE_PREVIEWS[role].color;
+                return (
+                  <button
+                    key={role}
+                    onClick={() => setActiveRole(role)}
+                    style={{
+                      flex: 1,
+                      minWidth: 70,
+                      padding: "8px 10px",
+                      borderRadius: 10,
+                      border: `1px solid ${active ? col : T.border}`,
+                      background: active ? `${col}20` : T.bg3,
+                      color: active ? col : T.muted,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      transition: "all 0.25s ease",
+                    }}
+                  >
+                    {role}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Active Role Preview Body */}
+            <div style={{ background: T.bg3, borderRadius: 14, padding: 20, border: `1px solid ${T.border}`, marginBottom: 16 }}>
+              <div style={{ fontFamily: "Syne", fontSize: 18, fontWeight: 800, color: roleData.color, marginBottom: 4 }}>
+                {roleData.title}
+              </div>
+              <div style={{ fontSize: 12.5, color: T.muted, marginBottom: 18 }}>{roleData.subtitle}</div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 10, marginBottom: 18 }}>
+                {roleData.metrics.map((m) => (
+                  <div key={m.label} style={{ background: T.bg2, borderRadius: 10, padding: "12px 8px", textAlign: "center", border: `1px solid ${T.border}` }}>
+                    <div style={{ fontFamily: "Syne", fontSize: 17, fontWeight: 900, color: T.text }}>{m.value}</div>
+                    <div style={{ fontSize: 10.5, color: T.muted, marginTop: 3, fontWeight: 600 }}>{m.label}</div>
+                  </div>
+                ))}
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {roleData.highlights.map((h) => (
+                  <div key={h} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12.5, color: T.text }}>
+                    <span style={{ color: roleData.color, fontWeight: 900 }}>✓</span>
+                    <span>{h}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
+              <span style={{ fontSize: 12, color: T.muted }}>Switch roles above to preview</span>
+              <Btn size="sm" variant="primary" onClick={onLogin}>Open {activeRole} Login →</Btn>
+            </div>
+          </TiltCard>
+        </div>
+      </section>
+
+      {/* ENTERPRISE TRUST & COMPLIANCE STRIP */}
+      <div style={{
+        borderTop: `1px solid ${T.border}`,
+        borderBottom: `1px solid ${T.border}`,
+        background: "rgba(212, 175, 55, 0.03)",
+        backdropFilter: "blur(14px)",
+        padding: "18px 24px",
+      }}>
+        <div style={{
+          maxWidth: 1200,
+          margin: "0 auto",
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "14px 32px",
+          fontSize: 11.5,
+          fontWeight: 700,
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
+          color: T.muted,
+        }}>
+          {[
+            "99.99% Cloud Uptime",
+            "256-Bit SSL Encrypted",
+            "Razorpay Verified Payments",
+            "AI-Powered Analytics",
+            "Multi-Branch Ready",
+          ].map((item, idx) => (
+            <div key={item} style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              {idx > 0 && <span style={{ color: "rgba(212, 175, 55, 0.55)" }}>◆</span>}
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 3D CIRCULAR SCROLL-ROTATING CARD SHOWCASE */}
+      <Circular3DShowcase items={PRODUCTS_DATA} onNavigate={onNavigate} />
+
+      {/* ROLE ECOSYSTEM */}
+      <section style={{ padding: "80px 24px", maxWidth: 1200, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 48 }}>
+          <Badge type="info">Connected Campus</Badge>
+          <h2 style={{ fontFamily: "Syne", fontSize: 38, fontWeight: 800, margin: "14px 0 8px" }}>Built for Every Role</h2>
+          <p style={{ fontSize: 14.5, color: T.muted, maxWidth: 580, margin: "0 auto" }}>
+            One unified login experience tailored for every stakeholder in your institution.
+          </p>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 22 }}>
+          {Object.entries(HERO_ROLE_PREVIEWS).map(([role, info]) => (
+            <TiltCard key={role} className="interactive-card" style={{ padding: 26, background: T.bg2 }}>
+              <span style={{ fontSize: 11, fontWeight: 800, textTransform: "uppercase", letterSpacing: 1, color: info.color }}>
+                {role} Portal
+              </span>
+              <h3 style={{ fontFamily: "Syne", fontSize: 19, fontWeight: 800, margin: "10px 0 8px" }}>{info.title}</h3>
+              <p style={{ fontSize: 13, color: T.muted, lineHeight: 1.6, marginBottom: 14 }}>{info.subtitle}</p>
+              <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+                {info.highlights.map((h) => (
+                  <div key={h} style={{ fontSize: 12, color: T.text, display: "flex", gap: 6 }}>
+                    <span style={{ color: info.color, fontWeight: 800 }}>•</span>
+                    <span>{h}</span>
+                  </div>
+                ))}
+              </div>
+            </TiltCard>
+          ))}
+        </div>
+      </section>
+
+      <About />
+      <Achievements />
+
+      {/* LMS FEATURES */}
+      <section style={{ padding: "100px 24px", maxWidth: 1200, margin: "0 auto", position: "relative" }}>
+        <div style={{ textAlign: "center", marginBottom: 56 }}>
+          <Badge type="primary">LMS Services</Badge>
+          <h2 style={{ fontFamily: "Syne", fontSize: 40, fontWeight: 800, margin: "14px 0", letterSpacing: "-0.5px" }}>Everything You Need to Succeed</h2>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 24 }}>
+          {SERVICES_DATA.map((f, idx) => (
+            <TiltCard key={idx} className="interactive-card" style={{ padding: 28, background: T.bg2 }}>
+              <div className="feature-icon-box" style={{ width: 54, height: 54, borderRadius: 14, background: `${f.color}16`, display: "flex", alignItems: "center", justifyContent: "center", color: f.color, marginBottom: 18 }}>
+                {f.icon(f.color)}
+              </div>
+              <h3 style={{ fontSize: 18, fontWeight: 800, fontFamily: "Syne", marginBottom: 8 }}>{f.title}</h3>
+              <p style={{ fontSize: 13.5, color: T.muted, lineHeight: 1.65, marginBottom: 14 }}>{f.desc}</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+                {f.capabilities.slice(0, 2).map((cap) => (
+                  <span key={cap} style={{ fontSize: 11, fontWeight: 600, padding: "4px 9px", borderRadius: 6, background: T.bg3, border: `1px solid ${T.border}`, color: T.text }}>
+                    {cap}
+                  </span>
+                ))}
+              </div>
+            </TiltCard>
+          ))}
+        </div>
+        {onNavigate && (
+          <div style={{ textAlign: "center", marginTop: 40 }}>
+            <Btn variant="ghost" size="lg" onClick={() => onNavigate("service")}>View All LMS Services →</Btn>
+          </div>
+        )}
+      </section>
+
+      {/* OUR PRODUCT SPOTLIGHT */}
+      <section style={{ padding: "40px 24px 90px", maxWidth: 1200, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 48 }}>
+          <Badge type="info">Our Product Suite</Badge>
+          <h2 style={{ fontFamily: "Syne", fontSize: 38, fontWeight: 800, margin: "14px 0 10px" }}>8 Enterprise Products by Zenelait</h2>
+          <p style={{ fontSize: 14.5, color: T.muted, maxWidth: 600, margin: "0 auto" }}>
+            Beyond LMS—explore our complete ecosystem of ERP, Healthcare, Billing, HRMS, AI CRM, and Mobility platforms.
+          </p>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 18 }}>
+          {PRODUCTS_DATA.map((p) => (
+            <TiltCard key={p.name} className="interactive-card" style={{ padding: 22, background: T.bg2 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10 }}>
+                <div style={{ width: 40, height: 40, borderRadius: 10, background: `${p.color}18`, display: "flex", alignItems: "center", justifyContent: "center", color: p.color }}>
+                  {p.icon(p.color)}
+                </div>
+                <div>
+                  <div style={{ fontFamily: "Syne", fontSize: 16, fontWeight: 800 }}>{p.name}</div>
+                  <div style={{ fontSize: 11, color: p.color, fontWeight: 700 }}>{p.tag}</div>
+                </div>
+              </div>
+              <p style={{ fontSize: 12.5, color: T.muted, lineHeight: 1.55 }}>{p.desc}</p>
+            </TiltCard>
+          ))}
+        </div>
+        {onNavigate && (
+          <div style={{ textAlign: "center", marginTop: 36 }}>
+            <Btn variant="primary" size="lg" onClick={() => onNavigate("our product")}>Explore All Products →</Btn>
+          </div>
+        )}
+      </section>
+
+      <Gallery />
+
+      {/* STATS BANNER */}
+      <div style={{ margin: "0 24px 70px" }} className="stats-banner-wrap">
+        <div className="stats-banner" style={{ padding: "64px 24px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 36, textAlign: "center", position: "relative", zIndex: 2 }}>
+            {[["12,000+", "Students Enrolled"], ["450+", "Courses Available"], ["85+", "Expert Instructors"], ["98%", "Satisfaction Rate"], ["5,000+", "Certifications Issued"]].map(([n, l], idx) => (
+              <div key={idx} className="lms-float" style={{ animationDelay: `${idx * 0.2}s` }}>
+                <div style={{ fontFamily: "sans-serif", fontSize: 26, fontWeight: 900, background: "linear-gradient(135deg,#fff,#06B6D4)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent" }}>{n}</div>
+                <div style={{ fontSize: 13, color: "rgba(255,255,255,.7)", marginTop: 6, fontWeight: 500 }}>{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* EXECUTIVE TESTIMONIALS */}
+      <section style={{ padding: "20px 24px 70px", maxWidth: 1200, margin: "0 auto" }}>
+        <div style={{ textAlign: "center", marginBottom: 44 }}>
+          <Badge type="info">Client Impact</Badge>
+          <h2 style={{ fontFamily: "Syne", fontSize: 36, fontWeight: 800, margin: "14px 0 8px" }}>
+            Trusted by Academic &amp; Enterprise Leaders
+          </h2>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 22 }}>
+          {[
+            {
+              quote: "Zenelait LMS unified our live classes, online exams, and parent fee wallet into one effortless system. Our fee collection jumped to 98%.",
+              name: "Dr. Meenakshi Sundaram",
+              role: "Director, Horizon International Academy",
+            },
+            {
+              quote: "From automated GST billing to multi-branch ERP reporting, Zenelait's software suite replaced four separate tools we used to pay for.",
+              name: "Karthik Subramanian",
+              role: "Managing Partner, Apex Edu & Retail Group",
+            },
+            {
+              quote: "Parents love the instant attendance and certificate tracking. The 24/7 AI assistant has cut student support tickets in half.",
+              name: "Priya Narayanan",
+              role: "Principal, Vidya Vikas Senior Secondary",
+            },
+          ].map((t) => (
+            <TiltCard key={t.name} className="interactive-card" style={{ padding: 28, background: T.bg2, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+              <div>
+                <div style={{ color: "#D4AF37", fontSize: 13, letterSpacing: 3, marginBottom: 14 }}>★★★★★</div>
+                <p style={{ fontSize: 13.5, color: T.text, lineHeight: 1.75, marginBottom: 20, fontStyle: "italic" }}>
+                  &ldquo;{t.quote}&rdquo;
+                </p>
+              </div>
+              <div style={{ borderTop: `1px solid ${T.border}`, paddingTop: 14 }}>
+                <div style={{ fontFamily: "Syne", fontSize: 14.5, fontWeight: 800 }}>{t.name}</div>
+                <div style={{ fontSize: 12, color: T.muted, marginTop: 2 }}>{t.role}</div>
+              </div>
+            </TiltCard>
+          ))}
+        </div>
+      </section>
+
+      {/* FINAL CONVERSION CTA */}
+      <section style={{ padding: "20px 24px 40px", maxWidth: 1100, margin: "0 auto" }}>
+        <TiltCard className="interactive-card" style={{ padding: "54px 32px", background: T.bg2, textAlign: "center", border: "1px solid rgba(212, 175, 55, 0.32)" }}>
+          <Badge type="primary">Get Started Today</Badge>
+          <h2 style={{ fontFamily: "Syne", fontSize: "clamp(26px, 4vw, 38px)", fontWeight: 900, margin: "14px 0 12px" }}>
+            Ready to Transform Your Institution?
+          </h2>
+          <p style={{ fontSize: 15, color: T.muted, maxWidth: 600, margin: "0 auto 28px", lineHeight: 1.7 }}>
+            Launch your organization in minutes with a free demo or connect with our team for a custom deployment.
+          </p>
+          <div style={{ display: "flex", gap: 14, justifyContent: "center", flexWrap: "wrap" }}>
+            <Btn variant="primary" size="lg" onClick={onLogin}>Launch Portal →</Btn>
+            {showDemoBtn && (
+              <Btn size="lg" onClick={onStartDemo} style={{ background: `linear-gradient(135deg, ${T.accent}, ${T.primaryL})`, border: "none", color: "#fff" }}>
+                Start Free Demo 🚀
+              </Btn>
+            )}
+            {onNavigate && (
+              <Btn variant="ghost" size="lg" onClick={() => onNavigate("contact")}>Contact Us</Btn>
+            )}
+          </div>
+        </TiltCard>
+      </section>
+
+      {/* INTERACTIVE WATCH DEMO MODAL */}
+      {showTourModal && (
+        <div
+          onClick={() => setShowTourModal(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(6, 4, 15, 0.8)",
+            backdropFilter: "blur(8px)",
+            zIndex: 3500,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 20,
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 640,
+              background: T.bg2,
+              border: `1px solid ${T.border}`,
+              borderRadius: 20,
+              padding: 32,
+              boxShadow: "0 24px 60px rgba(0,0,0,0.6)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <div>
+                <Badge type="info">Platform Walkthrough</Badge>
+                <h3 style={{ fontFamily: "Syne", fontSize: 22, fontWeight: 900, marginTop: 8 }}>How Zenelait LMS Works</h3>
+              </div>
+              <button
+                onClick={() => setShowTourModal(false)}
+                style={{ background: T.bg3, border: `1px solid ${T.border}`, color: T.text, width: 34, height: 34, borderRadius: "50%", cursor: "pointer" }}
+              >
+                ✕
+              </button>
+            </div>
+            <div style={{ display: "grid", gap: 14, marginBottom: 24 }}>
+              {[
+                ["1. Create Your Organization", "Launch your campus workspace in 60 seconds with your Super Admin credentials."],
+                ["2. Add Courses, Faculty & Students", "Upload video lectures, PDFs, schedules, and conduct AI-graded online exams."],
+                ["3. Connect Parents & Automate Fees", "Parents track attendance and pay fees via Razorpay & Parent Wallet with instant receipts."],
+                ["4. Issue Verified Certificates", "Students earn auto-generated, verifiable digital certificates upon course completion."],
+              ].map(([title, desc]) => (
+                <div key={title} style={{ background: T.bg3, border: `1px solid ${T.border}`, borderRadius: 12, padding: "14px 16px" }}>
+                  <div style={{ fontFamily: "Syne", fontSize: 15, fontWeight: 800, color: T.accent, marginBottom: 4 }}>{title}</div>
+                  <div style={{ fontSize: 13, color: T.muted, lineHeight: 1.55 }}>{desc}</div>
+                </div>
+              ))}
+            </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 12 }}>
+              <Btn variant="ghost" onClick={() => setShowTourModal(false)}>Close</Btn>
+              {showDemoBtn && (
+                <Btn variant="primary" onClick={() => { setShowTourModal(false); onStartDemo(); }}>Start Free Demo 🚀</Btn>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
 
 // ─── GET IN TOUCH (ULTRA SUPER ADMIN DIRECT QUERY) ───────────────────────────
 export const GetInTouch = () => {
@@ -1356,13 +2245,20 @@ export const Contact = () => {
 };
 
 // ─── PUBLIC WEBSITE WRAPPER ───────────────────────────────────────────────────
-const PAGE_COMPONENTS = { home: Home, about: About, academics: Academics, achievements: Achievements, members: Members, gallery: Gallery, contact: Contact };
+const PAGE_COMPONENTS = { home: Home, service: Service, "our product": OurProduct, about: About, academics: Academics, achievements: Achievements, members: Members, gallery: Gallery, contact: Contact };
 
 const PublicWebsite = ({ onGoToLogin }) => {
   const [pubPage, setPubPage] = useState("home");
   const [showContactDrawer, setShowContactDrawer] = useState(false);
   const [showDemoModal, setShowDemoModal] = useState(false);
   const [showDemoBtn, setShowDemoBtn] = useState(true);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const wrapperRef = useRef(null);
+
+  const handleNavigate = (page) => {
+    setPubPage(page);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   useEffect(() => {
     const demoCreated = localStorage.getItem("lms_demo_created");
@@ -1371,15 +2267,94 @@ const PublicWebsite = ({ onGoToLogin }) => {
     }
   }, []);
 
+  useEffect(() => {
+    let rafId = null;
+    const onScroll = () => {
+      if (rafId) return;
+      rafId = window.requestAnimationFrame(() => {
+        const scrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+        const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        setScrollProgress(Math.min(100, (scrollTop / maxScroll) * 100));
+        if (wrapperRef.current) {
+          wrapperRef.current.style.setProperty("--scroll-y", `${scrollTop}px`);
+        }
+        rafId = null;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [pubPage]);
+
   const PageComp = PAGE_COMPONENTS[pubPage] || Home;
 
   return (
-    <div style={{ background: T.bg, color: T.text, minHeight: "100vh", position: "relative", overflowX: "hidden" }}>
-      <PublicNav current={pubPage} onNavigate={setPubPage} onGoToLogin={onGoToLogin} showDemoBtn={showDemoBtn} onStartDemo={() => setShowDemoModal(true)} />
-      <div style={{ paddingTop: 70 }}>
-        <PageComp onLogin={onGoToLogin} showDemoBtn={showDemoBtn} onStartDemo={() => setShowDemoModal(true)} />
+    <div ref={wrapperRef} style={{ background: "transparent", color: T.text, minHeight: "100vh", position: "relative", overflowX: "hidden" }}>
+      {/* Luxury Scroll Progress Line */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          height: 3,
+          width: `${scrollProgress}%`,
+          background: `linear-gradient(90deg, #D4AF37, ${T.accent}, ${T.primaryL})`,
+          boxShadow: "0 0 12px rgba(212, 175, 55, 0.65)",
+          zIndex: 1300,
+          transition: "width 0.08s linear",
+          pointerEvents: "none",
+        }}
+      />
+      {/* Fixed Happy School Children Background with Video-Like 3D Ken Burns Motion */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 0,
+          pointerEvents: "none",
+          overflow: "hidden",
+        }}
+      >
+        <div
+          className="lms-video-bg-motion"
+          style={{
+            position: "absolute",
+            inset: "-4%",
+            backgroundImage: 'url("/school-children-bg.jpg")',
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundRepeat: "no-repeat",
+          }}
+        />
+        <div
+          style={{
+            position: "absolute",
+            inset: 0,
+            background: T.bg,
+            opacity: 0.72,
+          }}
+        />
+        {/* 3D Floating Cinematic Stage */}
+        <div className="lms-3d-stage">
+          <div className="lms-3d-ring lms-3d-ring-1" />
+          <div className="lms-3d-ring lms-3d-ring-2" />
+          <div className="lms-3d-prism" />
+          <div className="lms-light-sweep" />
+        </div>
       </div>
-      <PublicFooter />
+
+      <div style={{ position: "relative", zIndex: 1 }}>
+        <PublicNav current={pubPage} onNavigate={handleNavigate} onGoToLogin={onGoToLogin} showDemoBtn={showDemoBtn} onStartDemo={() => setShowDemoModal(true)} />
+        <div key={pubPage} style={{ paddingTop: 70, perspective: "1400px" }}>
+          <PageComp onLogin={onGoToLogin} showDemoBtn={showDemoBtn} onStartDemo={() => setShowDemoModal(true)} onNavigate={handleNavigate} />
+        </div>
+        <PublicFooter onNavigate={handleNavigate} />
+      </div>
 
       <DemoModal
         isOpen={showDemoModal}
@@ -1526,20 +2501,57 @@ const PublicWebsite = ({ onGoToLogin }) => {
           100% { transform: translate(-20px, 40px) scale(0.9); }
         }
 
-        /* --- General Animations --- */
+        /* --- General & Cinematic 3D Video-Like Animations --- */
         @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(30px); }
-          to { opacity: 1; transform: translateY(0); }
+          from {
+            opacity: 0;
+            transform: perspective(1200px) translate3d(0, 32px, -40px) rotateX(4deg);
+          }
+          to {
+            opacity: 1;
+            transform: perspective(1200px) translate3d(0, 0, 0) rotateX(0deg);
+          }
+        }
+        @keyframes kenBurns3D {
+          0% { transform: scale(1) translate3d(0, 0, 0); }
+          50% { transform: scale(1.08) translate3d(-1.5%, -1%, 0); }
+          100% { transform: scale(1.03) translate3d(1.2%, 0.8%, 0); }
+        }
+        @keyframes orbit3DRing1 {
+          0% { transform: translate3d(0, 0, 0) rotateX(68deg) rotateY(12deg) rotateZ(0deg); }
+          50% { transform: translate3d(20px, -25px, 40px) rotateX(60deg) rotateY(-18deg) rotateZ(180deg); }
+          100% { transform: translate3d(0, 0, 0) rotateX(68deg) rotateY(12deg) rotateZ(360deg); }
+        }
+        @keyframes orbit3DRing2 {
+          0% { transform: translate3d(0, 0, 0) rotateX(72deg) rotateY(-20deg) rotateZ(360deg); }
+          50% { transform: translate3d(-25px, 20px, -30px) rotateX(64deg) rotateY(16deg) rotateZ(180deg); }
+          100% { transform: translate3d(0, 0, 0) rotateX(72deg) rotateY(-20deg) rotateZ(0deg); }
+        }
+        @keyframes prism3DFloat {
+          0% { transform: translate3d(0, 0, 0) rotateX(18deg) rotateY(0deg) rotateZ(0deg); }
+          50% { transform: translate3d(-18px, -28px, 60px) rotateX(34deg) rotateY(180deg) rotateZ(12deg); }
+          100% { transform: translate3d(0, 0, 0) rotateX(18deg) rotateY(360deg) rotateZ(0deg); }
+        }
+        @keyframes lightSweep {
+          0% { transform: translateX(-120%) skewX(-22deg); opacity: 0; }
+          20% { opacity: 0.35; }
+          50% { opacity: 0.15; }
+          100% { transform: translateX(220%) skewX(-22deg); opacity: 0; }
+        }
+        @keyframes card3DBreathe {
+          0%, 100% { transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) rotateY(0deg); }
+          33% { transform: perspective(1000px) translate3d(0, -5px, 8px) rotateX(1.5deg) rotateY(-1.5deg); }
+          66% { transform: perspective(1000px) translate3d(0, -3px, 4px) rotateX(-1.2deg) rotateY(1.5deg); }
         }
         @keyframes floatEffect {
-          0% { transform: translateY(0px); }
-          50% { transform: translateY(-10px); }
-          100% { transform: translateY(0px); }
+          0% { transform: translate3d(0, 0px, 0); }
+          50% { transform: translate3d(0, -10px, 14px); }
+          100% { transform: translate3d(0, 0px, 0); }
         }
         @keyframes floatEffectSlow {
-          0% { transform: translateY(0px) rotate(0deg); }
-          50% { transform: translateY(-14px) rotate(2deg); }
-          100% { transform: translateY(0px) rotate(0deg); }
+          0% { transform: translate3d(0, 0px, 0) rotateY(0deg) rotateZ(0deg); }
+          50% { transform: translate3d(0, -14px, 18px) rotateY(4deg) rotateZ(2deg); }
+          100% { transform: translate3d(0, 0px, 0) rotateY(0deg) rotateZ(0deg); }
         }
         @keyframes pulseDot {
           0%, 100% { transform: scale(1); opacity: 1; }
@@ -1550,8 +2562,90 @@ const PublicWebsite = ({ onGoToLogin }) => {
           50% { transform: translateY(-4px); }
         }
 
+        .lms-video-bg-motion {
+          animation: kenBurns3D 22s ease-in-out infinite alternate;
+          will-change: transform;
+        }
+        .lms-3d-stage {
+          position: absolute;
+          inset: 0;
+          perspective: 1200px;
+          transform-style: preserve-3d;
+          transform: translate3d(0, calc(var(--scroll-y, 0px) * -0.05), 0);
+          pointer-events: none;
+          overflow: hidden;
+        }
+        @keyframes marquee3D {
+          0% { transform: perspective(1200px) rotateX(4deg) translate3d(0, 0, 0); }
+          100% { transform: perspective(1200px) rotateX(4deg) translate3d(-50%, 0, 0); }
+        }
+        .lms-3d-marquee {
+          display: flex;
+          gap: 20px;
+          width: max-content;
+          animation: marquee3D 34s linear infinite;
+          transform-style: preserve-3d;
+        }
+        .lms-3d-marquee:hover {
+          animation-play-state: paused;
+        }
+        .lms-reel-card {
+          transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.4s ease, box-shadow 0.4s ease;
+        }
+        .lms-reel-card:hover {
+          transform: translate3d(0, -6px, 24px) scale(1.03);
+          border-color: rgba(212, 175, 55, 0.55) !important;
+          box-shadow: 0 20px 40px rgba(0, 0, 0, 0.28), 0 0 22px rgba(212, 175, 55, 0.18) !important;
+        }
+        .lms-3d-ring {
+          position: absolute;
+          border-radius: 50%;
+          border: 1.5px solid ${T.accent}35;
+          box-shadow: 0 0 36px ${T.primary}22, inset 0 0 24px ${T.accent}18;
+          transform-style: preserve-3d;
+        }
+        .lms-3d-ring-1 {
+          width: 460px;
+          height: 460px;
+          top: 10%;
+          right: -90px;
+          animation: orbit3DRing1 18s linear infinite;
+        }
+        .lms-3d-ring-2 {
+          width: 340px;
+          height: 340px;
+          bottom: 8%;
+          left: -70px;
+          border-color: ${T.primaryL}35;
+          animation: orbit3DRing2 22s linear infinite;
+        }
+        .lms-3d-prism {
+          position: absolute;
+          width: 120px;
+          height: 120px;
+          top: 26%;
+          left: 10%;
+          border-radius: 24px;
+          border: 1px solid ${T.accent}30;
+          background: linear-gradient(135deg, ${T.primary}14, ${T.accent}10);
+          backdrop-filter: blur(4px);
+          animation: prism3DFloat 16s ease-in-out infinite;
+        }
+        .lms-light-sweep {
+          position: absolute;
+          top: 0;
+          bottom: 0;
+          width: 28%;
+          background: linear-gradient(90deg, transparent, ${T.accent}14, ${T.primaryL}14, transparent);
+          animation: lightSweep 11s ease-in-out infinite;
+        }
+
         .animated-fade-in {
           animation: fadeIn 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          transform-style: preserve-3d;
+        }
+        .lms-3d-section {
+          transform-style: preserve-3d;
         }
         .lms-float {
           animation: floatEffect 4.5s ease-in-out infinite;
@@ -1564,6 +2658,26 @@ const PublicWebsite = ({ onGoToLogin }) => {
         /* --- Hover Cards & Interactive Elements --- */
         .interactive-card {
           border: 1px solid ${T.border} !important;
+          backdrop-filter: blur(20px) saturate(140%);
+          -webkit-backdrop-filter: blur(20px) saturate(140%);
+          position: relative;
+          overflow: hidden;
+          animation: card3DBreathe 8s ease-in-out infinite;
+        }
+        .interactive-card:hover {
+          animation-play-state: paused;
+        }
+        .interactive-card::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.08) 50%, transparent 70%);
+          transform: translateX(-120%);
+          transition: transform 0.8s ease;
+          pointer-events: none;
+        }
+        .interactive-card:hover::after {
+          transform: translateX(120%);
         }
         .feature-icon-box {
           transition: transform 0.4s ease;
@@ -1654,6 +2768,25 @@ const PublicWebsite = ({ onGoToLogin }) => {
           -webkit-text-fill-color: transparent;
           animation: shineText 5s linear infinite, headingFloat 3.5s ease-in-out infinite alternate;
           display: inline-block;
+        }
+
+        .lms-stat-gradient {
+          background: linear-gradient(135deg, ${T.accent}, ${T.primaryL});
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+
+        :root[data-theme="bright"] .lms-text-animated-gradient {
+          background: linear-gradient(120deg, #DC2626 0%, #09090B 30%, #059669 60%, #DC2626 100%);
+          background-size: 200% auto;
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+        }
+
+        :root[data-theme="bright"] .lms-stat-gradient {
+          background: linear-gradient(135deg, #DC2626 0%, #09090B 50%, #059669 100%);
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
         }
 
         @keyframes shineText {
