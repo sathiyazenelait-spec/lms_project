@@ -34,4 +34,7 @@ public class MeetingParticipant {
     private Boolean attended; // null (unmarked), true (present), false (absent)
 
     private LocalDateTime checkInTime;
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

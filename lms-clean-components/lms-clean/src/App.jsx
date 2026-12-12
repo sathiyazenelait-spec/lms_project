@@ -145,23 +145,27 @@ export default function App() {
   useEffect(() => {
     if (auth?.organizationId) {
       setFeaturesLoaded(false);
-      fetch(`${process.env.REACT_APP_API_BASE_URL || "http://localhost:8080"}/api/public/organizations/${auth.organizationId}/features`)
-        .then(res => res.json())
-        .then(body => {
-          if (body.success && Array.isArray(body.data)) {
-            const keys = body.data.map(f => f.featureKey);
-            localStorage.setItem("zenelait-features", JSON.stringify(keys));
-          } else {
-            localStorage.removeItem("zenelait-features");
-          }
-          setFeaturesLoaded(true);
-        })
-        .catch(err => {
-          console.error("Error loading features:", err);
-          setFeaturesLoaded(true);
-        });
+      const base = process.env.REACT_APP_API_BASE_URL || "http://localhost:8080";
+      const roleParam = auth?.role ? `?role=${encodeURIComponent(auth.role)}` : "";
+      Promise.all([
+        fetch(`${base}/api/public/organizations/${auth.organizationId}/features`).then(r => r.json()).catch(() => null),
+        fetch(`${base}/api/public/organizations/${auth.organizationId}/sidebar-features${roleParam}`).then(r => r.json()).catch(() => null),
+      ]).then(([featBody, sbBody]) => {
+        if (featBody?.success && Array.isArray(featBody.data)) {
+          localStorage.setItem("zenelait-features", JSON.stringify(featBody.data.map(f => f.featureKey)));
+        } else {
+          localStorage.removeItem("zenelait-features");
+        }
+        if (sbBody?.success && Array.isArray(sbBody.data)) {
+          localStorage.setItem("zenelait-sidebar-features", JSON.stringify(sbBody.data));
+        } else {
+          localStorage.removeItem("zenelait-sidebar-features");
+        }
+        setFeaturesLoaded(true);
+      });
     } else {
       localStorage.removeItem("zenelait-features");
+      localStorage.removeItem("zenelait-sidebar-features");
       setFeaturesLoaded(true);
     }
   }, [auth]);
@@ -201,6 +205,7 @@ export default function App() {
     setAuth(null);
     localStorage.removeItem("zenelait-auth");
     localStorage.removeItem("zenelait-features");
+    localStorage.removeItem("zenelait-sidebar-features");
     setView("login");
   };
 

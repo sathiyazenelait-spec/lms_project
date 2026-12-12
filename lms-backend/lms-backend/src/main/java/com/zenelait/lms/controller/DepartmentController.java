@@ -4,6 +4,7 @@ import com.zenelait.lms.dto.request.DepartmentRequest;
 import com.zenelait.lms.dto.response.ApiResponse;
 import com.zenelait.lms.entity.Admin;
 import com.zenelait.lms.entity.Department;
+import com.zenelait.lms.exception.BadRequestException;
 import com.zenelait.lms.service.admin.DepartmentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -52,8 +53,11 @@ public class DepartmentController {
     @GetMapping("/api/admin/organizations/{orgId}/departments")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<List<Department>>> getDepartmentOrgId(
+            @AuthenticationPrincipal Admin admin,
             @PathVariable Long orgId) {
-
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(orgId)) {
+            throw new BadRequestException("Access denied for organization: " + orgId);
+        }
         List<Department> departments = departmentService.getOrgDepartments(orgId);
 
         return ResponseEntity.ok(ApiResponse.ok(departments));
@@ -72,9 +76,10 @@ public class DepartmentController {
     @PutMapping("/api/admin/departments/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Department>> updateDepartment(
+            @AuthenticationPrincipal Admin admin,
             @PathVariable Long id,
             @Valid @RequestBody DepartmentRequest req) {
-        Department dept = departmentService.update(id, req);
+        Department dept = departmentService.update(id, req, admin.getOrganizationId());
         return ResponseEntity.ok(ApiResponse.ok("Department updated successfully", dept));
     }
 
@@ -82,10 +87,11 @@ public class DepartmentController {
     @PatchMapping("/api/admin/departments/{id}/toggle")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<ApiResponse<Department>> toggleDepartment(
+            @AuthenticationPrincipal Admin admin,
             @PathVariable Long id,
             @RequestBody Map<String, Boolean> body) {
         boolean active = body.getOrDefault("active", true);
-        Department dept = departmentService.toggleActive(id, active);
+        Department dept = departmentService.toggleActive(id, active, admin.getOrganizationId());
         return ResponseEntity.ok(ApiResponse.ok(
                 active ? "Department activated" : "Department deactivated", dept));
     }
@@ -93,8 +99,10 @@ public class DepartmentController {
     /** DELETE /api/admin/departments/{id} */
     @DeleteMapping("/api/admin/departments/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ApiResponse<Void>> deleteDepartment(@PathVariable Long id) {
-        departmentService.delete(id);
+    public ResponseEntity<ApiResponse<Void>> deleteDepartment(
+            @AuthenticationPrincipal Admin admin,
+            @PathVariable Long id) {
+        departmentService.delete(id, admin.getOrganizationId());
         return ResponseEntity.ok(ApiResponse.ok("Department deleted", null));
     }
 }

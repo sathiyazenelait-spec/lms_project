@@ -11,7 +11,9 @@ import java.util.Optional;
 public interface OrganizationRepository extends JpaRepository<Organization, Long> {
 
     Optional<Organization> findByEmail(String email);
+    Optional<Organization> findByEmailIgnoreCase(String email);
     Optional<Organization> findByOrgCode(String orgCode);
+    Optional<Organization> findByOrgCodeIgnoreCase(String orgCode);
     boolean existsByEmail(String email);
     Optional<Organization> findByName(String name);
     List<Organization> findByActiveTrue();

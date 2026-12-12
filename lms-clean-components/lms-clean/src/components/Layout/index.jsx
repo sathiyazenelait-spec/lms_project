@@ -211,6 +211,15 @@ export const Sidebar = ({ role, active, onNav, onLogout, isMobile, open, setOpen
     }
   })();
 
+  const sidebarFeatures = (() => {
+    try {
+      const raw = localStorage.getItem("zenelait-sidebar-features");
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  })();
+
   const filteredItems = [];
   let currentSection = null;
 
@@ -239,6 +248,10 @@ export const Sidebar = ({ role, active, onNav, onLogout, isMobile, open, setOpen
       }
       const requiredFeature = KEY_FEATURE_MAP[item.key];
       if (requiredFeature && !enabledFeatures.includes(requiredFeature)) {
+        return;
+      }
+      const sbRule = sidebarFeatures.find(sf => sf.featureKey === item.key);
+      if (sbRule && sbRule.enabled === false) {
         return;
       }
       if (currentSection) {

@@ -16,7 +16,9 @@ import com.zenelait.lms.repository.StudentRepository;
 import com.zenelait.lms.repository.TeacherRepository;
 import com.zenelait.lms.repository.ParentRepository;
 import com.zenelait.lms.entity.Feature;
+import com.zenelait.lms.entity.OrganizationSidebarFeature;
 import com.zenelait.lms.repository.FeatureRepository;
+import com.zenelait.lms.repository.OrganizationSidebarFeatureRepository;
 import com.zenelait.lms.dto.request.FeatureRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -43,6 +45,7 @@ public class UltraSuperAdminService {
     private final ParentRepository       parentRepository;
     private final PasswordEncoder        passwordEncoder;
     private final FeatureRepository      featureRepository;
+    private final OrganizationSidebarFeatureRepository sidebarFeatureRepository;
 
     // ══════════════════════════════════════════════════════════════════════════
     // ORGANIZATION  management
@@ -58,10 +61,15 @@ public class UltraSuperAdminService {
                 .filter(Feature::isActive)
                 .collect(Collectors.toList());
 
+        String rawOrgPw = (req.getOrgPassword() != null && !req.getOrgPassword().isBlank())
+                ? req.getOrgPassword().trim()
+                : "org123";
+
         Organization org = Organization.builder()
                 .orgCode(generateOrgCode())
                 .name(req.getName())
                 .email(req.getEmail())
+                .orgPassword(passwordEncoder.encode(rawOrgPw))
                 .phone(req.getPhone())
                 .address(req.getAddress())
                 .city(req.getCity())
@@ -275,5 +283,45 @@ public class UltraSuperAdminService {
             org.getFeatures().add(f);
         }
         orgRepository.save(org);
+    }
+
+    public void updateOrganizationCredentials(Long orgId, String newPassword) {
+        if (newPassword == null || newPassword.isBlank() || newPassword.trim().length() < 4) {
+            throw new BadRequestException("Organization password must be at least 4 characters.");
+        }
+        Organization org = orgRepository.findById(orgId)
+                .orElseThrow(() -> new ResourceNotFoundException("Organization not found: " + orgId));
+        org.setOrgPassword(passwordEncoder.encode(newPassword.trim()));
+        orgRepository.save(org);
+    }
+
+    public List<OrganizationSidebarFeature> getOrganizationSidebarFeatures(Long orgId, String role) {
+        if (role != null && !role.isBlank()) {
+            return sidebarFeatureRepository.findByOrganizationIdAndRoleIgnoreCase(orgId, role.trim());
+        }
+        return sidebarFeatureRepository.findByOrganizationId(orgId);
+    }
+
+    public List<OrganizationSidebarFeature> saveOrganizationSidebarFeatures(
+            Long orgId, List<Map<String, Object>> items) {
+        orgRepository.findById(orgId)
+                .orElseThrow(() -> new ResourceNotFoundException("Organization not found: " + orgId));
+        for (Map<String, Object> item : items) {
+            String role = item.get("role") != null ? item.get("role").toString().trim().toUpperCase() : "";
+            String featureKey = item.get("featureKey") != null ? item.get("featureKey").toString().trim() : "";
+            boolean enabled = item.get("enabled") == null || Boolean.parseBoolean(item.get("enabled").toString());
+            if (role.isEmpty() || featureKey.isEmpty()) continue;
+
+            OrganizationSidebarFeature row = sidebarFeatureRepository
+                    .findByOrganizationIdAndRoleIgnoreCaseAndFeatureKey(orgId, role, featureKey)
+                    .orElse(OrganizationSidebarFeature.builder()
+                            .organizationId(orgId)
+                            .role(role)
+                            .featureKey(featureKey)
+                            .build());
+            row.setEnabled(enabled);
+            sidebarFeatureRepository.save(row);
+        }
+        return sidebarFeatureRepository.findByOrganizationId(orgId);
     }
 }

@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface AnnouncementRepository extends JpaRepository<Announcement, Long> {
 
+    List<Announcement> findByOrganizationIdOrderByCreatedAtDesc(Long organizationId);
+
     @Query("SELECT a FROM Announcement a WHERE a.targetRole = :role OR a.targetRole IS NULL ORDER BY a.createdAt DESC")
     List<Announcement> findByRoleOrGlobal(@Param("role") Role role);
 

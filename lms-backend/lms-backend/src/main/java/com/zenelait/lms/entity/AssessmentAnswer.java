@@ -42,4 +42,7 @@ public class AssessmentAnswer {
 
     @Builder.Default
     private boolean flagged = false;
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

@@ -26,4 +26,7 @@ public class MeetingQuestion {
 
     @Column(columnDefinition = "TEXT")
     private String customOptions; // comma-separated options
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

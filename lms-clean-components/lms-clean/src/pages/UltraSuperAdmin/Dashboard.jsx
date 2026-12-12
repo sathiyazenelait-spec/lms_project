@@ -13,8 +13,10 @@ import {
   usaGetRevenueAnalysis, usaGetNotifications, usaMarkNotifRead,
   usaMarkAllNotifsRead, usaTriggerExpiryCheck, usaSendRenewalReminder,
   usaGetContactMessages, usaUpdateContactStatus, usaDeleteContactMessage,
-  usaGetPasswordResets, usaApprovePasswordReset, usaRejectPasswordReset
+  usaGetPasswordResets, usaApprovePasswordReset, usaRejectPasswordReset,
+  usaUpdateOrgCredentials, usaGetOrgSidebarFeatures, usaSaveOrgSidebarFeatures
 } from "../../api/auth";
+import { SIDEBARS } from "../../components/Layout";
 
 const C = { gold:"#F59E0B", red:"#EF4444", green:"#10B981", blue:"#06B6D4", purple:"#7C3AED" };
 const PAGE_SIZE = 20;
@@ -227,6 +229,87 @@ export default function UltraSuperAdminDashboard({ auth, onLogout }) {
 
   const [passwordResets, setPasswordResets] = useState([]);
   const [resetsLoading, setResetsLoading] = useState(false);
+
+  // Org Credentials & Customizable Sidebar Feature States
+  const [credOrg, setCredOrg] = useState(null);
+  const [credPassword, setCredPassword] = useState("");
+  const [credSaving, setCredSaving] = useState(false);
+
+  const [customizeOrg, setCustomizeOrg] = useState(null);
+  const [customizeRole, setCustomizeRole] = useState("ADMIN");
+  const [customizeMap, setCustomizeMap] = useState({});
+  const [customizeLoading, setCustomizeLoading] = useState(false);
+  const [customizeSaving, setCustomizeSaving] = useState(false);
+
+  const openCustomizeModal = async (org) => {
+    setCustomizeOrg(org);
+    setCustomizeRole("ADMIN");
+    setCustomizeLoading(true);
+    try {
+      const rows = await usaGetOrgSidebarFeatures(org.id);
+      const map = {};
+      if (Array.isArray(rows)) {
+        rows.forEach(r => {
+          map[`${String(r.role).toUpperCase()}:${r.featureKey}`] = r.enabled !== false;
+        });
+      }
+      setCustomizeMap(map);
+    } catch (err) {
+      console.error("Failed to load sidebar features", err);
+      setCustomizeMap({});
+    } finally {
+      setCustomizeLoading(false);
+    }
+  };
+
+  const toggleCustomizeItem = (role, featureKey) => {
+    const k = `${role}:${featureKey}`;
+    setCustomizeMap(prev => {
+      const current = prev[k] !== undefined ? prev[k] : true;
+      return { ...prev, [k]: !current };
+    });
+  };
+
+  const handleSaveCustomize = async () => {
+    if (!customizeOrg) return;
+    setCustomizeSaving(true);
+    try {
+      const payload = [];
+      ["admin", "teacher", "student", "parent"].forEach(r => {
+        const upper = r.toUpperCase();
+        (SIDEBARS[r] || []).filter(it => !it.section).forEach(it => {
+          const k = `${upper}:${it.key}`;
+          const enabled = customizeMap[k] !== undefined ? customizeMap[k] : true;
+          payload.push({ role: upper, featureKey: it.key, enabled });
+        });
+      });
+      await usaSaveOrgSidebarFeatures(customizeOrg.id, payload);
+      setCustomizeOrg(null);
+    } catch (err) {
+      alert(err.message || "Failed to save sidebar features");
+    } finally {
+      setCustomizeSaving(false);
+    }
+  };
+
+  const handleSaveOrgCreds = async () => {
+    if (!credOrg) return;
+    if (!credPassword || credPassword.trim().length < 4) {
+      alert("Organization password must be at least 4 characters.");
+      return;
+    }
+    setCredSaving(true);
+    try {
+      await usaUpdateOrgCredentials(credOrg.id, credPassword.trim());
+      alert(`Credentials updated for ${credOrg.name} (${credOrg.orgCode}).`);
+      setCredOrg(null);
+      setCredPassword("");
+    } catch (err) {
+      alert(err.message || "Failed to update organization credentials");
+    } finally {
+      setCredSaving(false);
+    }
+  };
 
   const loadResets = useCallback(async () => {
     setResetsLoading(true);
@@ -748,7 +831,7 @@ export default function UltraSuperAdminDashboard({ auth, onLogout }) {
               <div style={{ overflowX: "auto" }}>
                 <div style={{ minWidth: 950 }}>
                   {/* thead */}
-                  <div style={{ display:"grid", gridTemplateColumns:"1.2fr 1fr 90px 100px 120px 90px 80px", padding:"10px 16px", borderBottom:`1px solid ${T.border}`, fontSize:11, fontWeight:700, color:T.muted, textTransform:"uppercase", letterSpacing:.5 }}>
+                  <div style={{ display:"grid", gridTemplateColumns:"1.2fr 1fr 90px 100px 120px 90px 170px", padding:"10px 16px", borderBottom:`1px solid ${T.border}`, fontSize:11, fontWeight:700, color:T.muted, textTransform:"uppercase", letterSpacing:.5 }}>
                     <span>Organization</span><span>Email</span><span>City</span><span>Code</span><span>Current Plan</span><span>Status</span><span>Action</span>
                   </div>
                   {orgs.length === 0
@@ -756,7 +839,7 @@ export default function UltraSuperAdminDashboard({ auth, onLogout }) {
                     : orgs.map((org,i) => {
                       const activeSub = subscriptions.find(s => s.organizationId === org.id && s.status === "ACTIVE");
                       return (
-                        <div key={org.id} className="usa-row" style={{ display:"grid", gridTemplateColumns:"1.2fr 1fr 90px 100px 120px 90px 80px", padding:"12px 16px", alignItems:"center", borderBottom: i<orgs.length-1 ? `1px solid ${T.border}` : "none" }}>
+                        <div key={org.id} className="usa-row" style={{ display:"grid", gridTemplateColumns:"1.2fr 1fr 90px 100px 120px 90px 170px", padding:"12px 16px", alignItems:"center", borderBottom: i<orgs.length-1 ? `1px solid ${T.border}` : "none" }}>
                           <div>
                             <div style={{ fontSize:13, fontWeight:600, color:"#fff" }}>{org.name}</div>
                             <div style={{ fontSize:11, color:T.muted }}>{org.description?.slice(0,40)||"—"}</div>
@@ -774,7 +857,10 @@ export default function UltraSuperAdminDashboard({ auth, onLogout }) {
                             )}
                           </div>
                           <div><Chip color={org.active ? C.green : C.red}>{org.active?"Active":"Inactive"}</Chip></div>
-                          <button onClick={() => handleToggleOrg(org.id)} style={{ background: org.active ? "rgba(239,68,68,.1)" : "rgba(16,185,129,.1)", border:`1px solid ${org.active ? "rgba(239,68,68,.3)" : "rgba(16,185,129,.3)"}`, color: org.active ? C.red : C.green, padding:"4px 9px", borderRadius:6, fontSize:11, cursor:"pointer", fontWeight:600, fontFamily:"'DM Sans',sans-serif" }}>{org.active?"Disable":"Enable"}</button>
+                          <div style={{ display:"flex", gap:6, flexWrap:"wrap" }}>
+                            <button onClick={() => { setCredOrg(org); setCredPassword(""); }} title="Set Organization Login Password" style={{ background:"rgba(245,158,11,.1)", border:"1px solid rgba(245,158,11,.3)", color:C.gold, padding:"4px 8px", borderRadius:6, fontSize:11, cursor:"pointer", fontWeight:600 }}>🔑 Creds</button>
+                            <button onClick={() => handleToggleOrg(org.id)} style={{ background: org.active ? "rgba(239,68,68,.1)" : "rgba(16,185,129,.1)", border:`1px solid ${org.active ? "rgba(239,68,68,.3)" : "rgba(16,185,129,.3)"}`, color: org.active ? C.red : C.green, padding:"4px 9px", borderRadius:6, fontSize:11, cursor:"pointer", fontWeight:600, fontFamily:"'DM Sans',sans-serif" }}>{org.active?"Disable":"Enable"}</button>
+                          </div>
                         </div>
                       );
                     })
@@ -1105,6 +1191,59 @@ export default function UltraSuperAdminDashboard({ auth, onLogout }) {
                               {sub.status === "ACTIVE" ? `${daysLeft} Days` : "—"}
                             </div>
                             <div><Chip color={sub.status === "ACTIVE" ? C.green : C.red}>{sub.status}</Chip></div>
+                          </div>
+                        );
+                      })
+                  }
+                </div>
+              </div>
+            </div>
+
+            {/* All Organizations & Packages List */}
+            <div className="usa-section-header" style={{ display:"flex", justifyContent:"space-between", alignItems:"center", marginTop:30, marginBottom:16 }}>
+              <div>
+                <h2 style={{ fontFamily:"Syne", fontSize:21, fontWeight:900, color:"#fff", margin:"0 0 4px" }}>All Organizations &amp; Their Packages</h2>
+                <p style={{ color:T.muted, fontSize:13, margin:0 }}>{orgs.length} organizations · Customizable plans include role sidebar customization</p>
+              </div>
+            </div>
+
+            <div style={{ background:T.card, border:`1px solid ${T.border}`, borderRadius:14, overflow:"hidden" }}>
+              <div style={{ overflowX:"auto" }}>
+                <div style={{ minWidth:780 }}>
+                  <div style={{ display:"grid", gridTemplateColumns:"1.2fr 1fr 120px 1fr 90px 140px", padding:"10px 16px", borderBottom:`1px solid ${T.border}`, fontSize:11, fontWeight:700, color:T.muted, textTransform:"uppercase", letterSpacing:.5 }}>
+                    <span>Organization</span><span>Email</span><span>Org Code</span><span>Package</span><span>Status</span><span>Action</span>
+                  </div>
+                  {orgs.length === 0
+                    ? <div style={{ padding:32, textAlign:"center", color:T.muted, fontSize:13 }}>No organizations found.</div>
+                    : orgs.map((org, i) => {
+                        const activeSub = subscriptions.find(s => s.organizationId === org.id && s.status === "ACTIVE")
+                          || subscriptions.find(s => s.organizationId === org.id);
+                        const pkgName = activeSub?.subscriptionPackage?.name || "No Package";
+                        const isCustomizable = pkgName.toLowerCase().includes("custom");
+                        return (
+                          <div key={org.id} className="usa-row" style={{ display:"grid", gridTemplateColumns:"1.2fr 1fr 120px 1fr 90px 140px", padding:"12px 16px", alignItems:"center", borderBottom: i < orgs.length - 1 ? `1px solid ${T.border}` : "none" }}>
+                            <div>
+                              <div style={{ fontSize:13, fontWeight:600, color:"#fff" }}>{org.name}</div>
+                              <div style={{ fontSize:11, color:T.muted }}>{org.city || "—"}</div>
+                            </div>
+                            <div style={{ fontSize:12, color:T.muted, overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{org.email}</div>
+                            <div><Chip color={C.gold}>{org.orgCode}</Chip></div>
+                            <div>
+                              <Chip color={activeSub?.subscriptionPackage ? C.purple : C.red}>{pkgName}</Chip>
+                            </div>
+                            <div><Chip color={org.active ? C.green : C.red}>{org.active ? "Active" : "Inactive"}</Chip></div>
+                            <div style={{ display:"flex", gap:6 }}>
+                              {isCustomizable ? (
+                                <button
+                                  onClick={() => openCustomizeModal(org)}
+                                  style={{ background:"rgba(6,182,212,.14)", border:"1px solid rgba(6,182,212,.38)", color:C.blue, padding:"5px 11px", borderRadius:7, fontSize:11.5, cursor:"pointer", fontWeight:700 }}
+                                >
+                                  ⚙️ Customize
+                                </button>
+                              ) : (
+                                <span style={{ fontSize:11, color:T.muted }}>Standard Plan</span>
+                              )}
+                            </div>
                           </div>
                         );
                       })
@@ -1649,6 +1788,121 @@ export default function UltraSuperAdminDashboard({ auth, onLogout }) {
                 </div>
               ))
             )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Organization Credentials Modal ── */}
+      {credOrg && (
+        <div style={{ position:"fixed", inset:0, background:"rgba(6,4,15,0.75)", backdropFilter:"blur(6px)", zIndex:3000, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
+          <div style={{ width:"100%", maxWidth:420, background:T.bg2, border:`1px solid ${T.border}`, borderRadius:16, padding:24 }}>
+            <h3 style={{ fontFamily:"Syne", fontSize:18, fontWeight:800, color:"#fff", margin:"0 0 6px" }}>🔑 Organization Credentials</h3>
+            <p style={{ fontSize:12, color:T.muted, margin:"0 0 18px" }}>
+              Update the gateway login password for <strong>{credOrg.name}</strong> ({credOrg.orgCode})
+            </p>
+            <div style={{ marginBottom:16 }}>
+              <label style={{ display:"block", fontSize:11, fontWeight:700, color:T.muted, textTransform:"uppercase", marginBottom:6 }}>New Organization Password *</label>
+              <input
+                type="password"
+                value={credPassword}
+                onChange={e => setCredPassword(e.target.value)}
+                placeholder="Min 4 characters (e.g. org123)"
+                style={{ width:"100%", background:T.bg3, border:`1px solid ${T.border}`, borderRadius:8, padding:"10px 12px", color:"#fff", fontSize:13, boxSizing:"border-box" }}
+              />
+            </div>
+            <div style={{ display:"flex", justifyContent:"flex-end", gap:10 }}>
+              <button onClick={() => setCredOrg(null)} style={{ background:"transparent", border:`1px solid ${T.border}`, color:T.muted, padding:"8px 14px", borderRadius:8, fontSize:12, cursor:"pointer" }}>Cancel</button>
+              <button onClick={handleSaveOrgCreds} disabled={credSaving} style={{ background:`linear-gradient(135deg,${C.gold},${C.red})`, border:"none", color:"#000", padding:"8px 16px", borderRadius:8, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+                {credSaving ? "Saving..." : "Save Password"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Customizable Package Role Sidebar Feature Modal ── */}
+      {customizeOrg && (
+        <div style={{ position:"fixed", inset:0, background:"rgba(6,4,15,0.78)", backdropFilter:"blur(6px)", zIndex:3000, display:"flex", alignItems:"center", justifyContent:"center", padding:20 }}>
+          <div style={{ width:"100%", maxWidth:680, maxHeight:"88vh", background:T.bg2, border:`1px solid ${T.border}`, borderRadius:16, display:"flex", flexDirection:"column", overflow:"hidden" }}>
+            <div style={{ padding:"18px 22px", borderBottom:`1px solid ${T.border}`, display:"flex", justifyContent:"space-between", alignItems:"center" }}>
+              <div>
+                <h3 style={{ fontFamily:"Syne", fontSize:18, fontWeight:800, color:"#fff", margin:0 }}>⚙️ Customize Role Sidebar Features</h3>
+                <p style={{ fontSize:12, color:T.muted, margin:"4px 0 0" }}>
+                  {customizeOrg.name} ({customizeOrg.orgCode}) — Checked &amp; Active features appear in that role&apos;s sidebar
+                </p>
+              </div>
+              <button onClick={() => setCustomizeOrg(null)} style={{ background:"rgba(255,255,255,.08)", border:"none", color:T.muted, width:28, height:28, borderRadius:8, cursor:"pointer", fontSize:16 }}>×</button>
+            </div>
+
+            <div style={{ display:"flex", gap:8, padding:"12px 22px", borderBottom:`1px solid ${T.border}`, flexWrap:"wrap" }}>
+              {["ADMIN", "TEACHER", "STUDENT", "PARENT"].map(r => (
+                <button
+                  key={r}
+                  onClick={() => setCustomizeRole(r)}
+                  style={{
+                    padding:"7px 14px",
+                    borderRadius:8,
+                    border:`1px solid ${customizeRole === r ? C.blue : T.border}`,
+                    background: customizeRole === r ? "rgba(6,182,212,.14)" : "transparent",
+                    color: customizeRole === r ? C.blue : T.muted,
+                    fontSize:12,
+                    fontWeight:700,
+                    cursor:"pointer",
+                  }}
+                >
+                  {r}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ flex:1, overflowY:"auto", padding:"16px 22px" }}>
+              {customizeLoading ? (
+                <div style={{ padding:32, textAlign:"center", color:T.muted }}><Spinner /> Loading sidebar features…</div>
+              ) : (
+                <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(260px, 1fr))", gap:10 }}>
+                  {(SIDEBARS[customizeRole.toLowerCase()] || [])
+                    .filter(it => !it.section)
+                    .map(it => {
+                      const k = `${customizeRole}:${it.key}`;
+                      const isEnabled = customizeMap[k] !== undefined ? customizeMap[k] : true;
+                      return (
+                        <label
+                          key={it.key}
+                          style={{
+                            display:"flex",
+                            alignItems:"center",
+                            justifyContent:"space-between",
+                            gap:10,
+                            padding:"10px 12px",
+                            borderRadius:10,
+                            background: isEnabled ? "rgba(16,185,129,.08)" : "rgba(239,68,68,.06)",
+                            border:`1px solid ${isEnabled ? "rgba(16,185,129,.3)" : "rgba(239,68,68,.25)"}`,
+                            cursor:"pointer",
+                          }}
+                        >
+                          <div style={{ display:"flex", alignItems:"center", gap:8 }}>
+                            <input
+                              type="checkbox"
+                              checked={isEnabled}
+                              onChange={() => toggleCustomizeItem(customizeRole, it.key)}
+                              style={{ width:16, height:16, accentColor:C.green, cursor:"pointer" }}
+                            />
+                            <span style={{ fontSize:13, fontWeight:600, color:"#fff" }}>{it.icon} {it.label}</span>
+                          </div>
+                          <Chip color={isEnabled ? C.green : C.red}>{isEnabled ? "Active" : "Inactive"}</Chip>
+                        </label>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
+
+            <div style={{ padding:"14px 22px", borderTop:`1px solid ${T.border}`, display:"flex", justifyContent:"flex-end", gap:10 }}>
+              <button onClick={() => setCustomizeOrg(null)} style={{ background:"transparent", border:`1px solid ${T.border}`, color:T.muted, padding:"8px 16px", borderRadius:8, fontSize:12, cursor:"pointer" }}>Cancel</button>
+              <button onClick={handleSaveCustomize} disabled={customizeSaving} style={{ background:`linear-gradient(135deg,${C.blue},${C.purple})`, border:"none", color:"#fff", padding:"8px 18px", borderRadius:8, fontSize:12, fontWeight:700, cursor:"pointer" }}>
+                {customizeSaving ? "Saving..." : "Save Customization"}
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -174,7 +174,7 @@ public class PaymentController {
 
         List<RazorpayOrder> orders = organizationId != null
                 ? razorpayOrderRepository.findByOrganizationIdOrderByCreatedAtDesc(organizationId)
-                : razorpayOrderRepository.findAll();
+                : List.of();
         return ResponseEntity.ok(ApiResponse.ok(orders));
     }
 

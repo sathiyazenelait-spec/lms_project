@@ -74,4 +74,7 @@ public class ForumPost {
     public String getAuthorRole() {
         return postedByTeacher != null ? "TEACHER" : "STUDENT";
     }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

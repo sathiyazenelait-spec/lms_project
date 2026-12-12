@@ -64,4 +64,7 @@ public class ParentWallet {
     public boolean hasSufficientBalance(Double amount) {
         return this.balance >= amount;
     }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

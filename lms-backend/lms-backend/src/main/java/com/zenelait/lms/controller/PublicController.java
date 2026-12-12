@@ -26,6 +26,7 @@ public class PublicController {
     private final com.zenelait.lms.service.ultrasuperadmin.UltraSuperAdminService usaService;
     private final com.zenelait.lms.repository.UltraSuperAdminRepository ultraSuperAdminRepository;
     private final com.zenelait.lms.service.demo.DemoService demoService;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     @GetMapping("/departments")
     public ResponseEntity<ApiResponse<List<Department>>> getActiveDepartments() {
@@ -52,6 +53,44 @@ public class PublicController {
         } catch (com.zenelait.lms.exception.ResourceNotFoundException e) {
             return ResponseEntity.badRequest().body(ApiResponse.error("Organization not found"));
         }
+    }
+
+    @GetMapping("/organizations/{id}/sidebar-features")
+    public ResponseEntity<ApiResponse<List<com.zenelait.lms.entity.OrganizationSidebarFeature>>> getOrgSidebarFeaturesPublic(
+            @PathVariable Long id,
+            @RequestParam(required = false) String role) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Organization sidebar features",
+                usaService.getOrganizationSidebarFeatures(id, role)));
+    }
+
+    @PostMapping("/organization/verify")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> verifyOrganizationCredentials(
+            @RequestBody Map<String, String> body) {
+        String identifier = body.getOrDefault("identifier", body.getOrDefault("email", "")).trim();
+        String password   = body.getOrDefault("password", "").trim();
+        if (identifier.isEmpty() || password.isEmpty()) {
+            return bad("Organization ID/Email and password are required.");
+        }
+        Organization org = orgRepo.findByOrgCodeIgnoreCase(identifier)
+                .or(() -> orgRepo.findByEmailIgnoreCase(identifier))
+                .orElse(null);
+        if (org == null) {
+            return bad("No organization found for this Organization Code or Email.");
+        }
+        if (!org.isActive()) {
+            return bad("This organization is currently inactive. Contact platform support.");
+        }
+        if (org.getOrgPassword() == null || !passwordEncoder.matches(password, org.getOrgPassword())) {
+            return bad("Invalid organization password.");
+        }
+        Map<String, Object> data = new java.util.LinkedHashMap<>();
+        data.put("id", org.getId());
+        data.put("orgCode", org.getOrgCode());
+        data.put("name", org.getName());
+        data.put("email", org.getEmail());
+        data.put("city", org.getCity());
+        return ResponseEntity.ok(ApiResponse.ok("Organization verified", data));
     }
     
 

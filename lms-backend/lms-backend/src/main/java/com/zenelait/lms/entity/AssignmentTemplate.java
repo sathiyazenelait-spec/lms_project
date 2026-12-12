@@ -28,4 +28,7 @@ public class AssignmentTemplate {
     private String taskType; // Homework, Project, Lab, etc.
     private Integer maxMarks;
     private String submissionType; // TEXT, FILE, LINK, ANY
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

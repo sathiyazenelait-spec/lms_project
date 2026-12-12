@@ -30,4 +30,7 @@ public class ExamStudent {
      */
     @Builder.Default
     private boolean unrecommended = false;
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

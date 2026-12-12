@@ -261,14 +261,25 @@ public class StudentController {
 	@Transactional
 	@GetMapping("/assignments")
 	public ResponseEntity<ApiResponse<List<Assignment>>> getMyAssignments(
+			@AuthenticationPrincipal Student student,
 			@RequestParam(required = false) Long courseId) {
+		Long orgId = student.getOrganizationId();
+		if (orgId == null) {
+			return ResponseEntity.ok(ApiResponse.ok(List.of()));
+		}
 		List<Assignment> assignments;
 		if (courseId != null) {
 			Course course = courseRepository.findById(courseId)
 					.orElseThrow(() -> new ResourceNotFoundException("Course not found"));
+			if (!orgId.equals(course.getOrganizationId())) {
+				return ResponseEntity.ok(ApiResponse.ok(List.of()));
+			}
 			assignments = assignmentRepository.findByCourse(course);
 		} else {
-			assignments = assignmentRepository.findAll();
+			assignments = assignmentRepository.findAll().stream()
+					.filter(a -> orgId.equals(a.getOrganizationId())
+							|| (a.getCourse() != null && orgId.equals(a.getCourse().getOrganizationId())))
+					.collect(java.util.stream.Collectors.toList());
 		}
 		return ResponseEntity.ok(ApiResponse.ok(assignments));
 	}

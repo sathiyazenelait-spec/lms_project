@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import { T } from "../../assets/styles/theme";
 import { Btn, Modal, Input, Select } from "../../components/UI";
-import { login, registerUser, getActiveDepartments, getOrganizations, forgotPassword, resetPassword } from "../../api/auth";
+import { login, registerUser, getActiveDepartments, getOrganizations, forgotPassword, resetPassword, verifyOrganizationCredentials } from "../../api/auth";
 
 // ─── ROLE LOGIN CARDS ─────────────────────────────────────────────────────────
 const ROLES = [
@@ -404,6 +404,18 @@ const ForgotModal = ({ onClose }) => {
 const LoginPage = ({ onLoginSuccess, onBack, onUltraAdminLogin }) => {
   useEffect(() => { injectStyles(); }, []);
 
+  const [verifiedOrg, setVerifiedOrg] = useState(() => {
+    try {
+      const raw = localStorage.getItem("zenelait-org");
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [orgCreds, setOrgCreds] = useState({ identifier: "", password: "" });
+  const [orgLoading, setOrgLoading] = useState(false);
+  const [orgError, setOrgError] = useState("");
+
   const [zoomed, setZoomed] = useState(null);   // hover (desktop)
   const [pinned, setPinned] = useState(null);   // click-pinned (desktop)
   const [mobileRole, setMobileRole] = useState("");     // dropdown (mobile)
@@ -417,6 +429,32 @@ const LoginPage = ({ onLoginSuccess, onBack, onUltraAdminLogin }) => {
     admin: { email: "", password: "" },
   });
 
+  const handleVerifyOrg = async (e) => {
+    if (e) e.preventDefault();
+    setOrgError("");
+    if (!orgCreds.identifier.trim() || !orgCreds.password) {
+      setOrgError("Please enter your Organization Code/Email and Password.");
+      return;
+    }
+    try {
+      setOrgLoading(true);
+      const org = await verifyOrganizationCredentials(orgCreds.identifier.trim(), orgCreds.password);
+      localStorage.setItem("zenelait-org", JSON.stringify(org));
+      setVerifiedOrg(org);
+    } catch (err) {
+      setOrgError(err.message || "Invalid organization credentials.");
+    } finally {
+      setOrgLoading(false);
+    }
+  };
+
+  const handleSwitchOrg = () => {
+    localStorage.removeItem("zenelait-org");
+    setVerifiedOrg(null);
+    setOrgCreds({ identifier: "", password: "" });
+    setOrgError("");
+  };
+
   const handleFieldChange = (roleKey, field) => (e) =>
     setCredentials(prev => ({ ...prev, [roleKey]: { ...prev[roleKey], [field]: e.target.value } }));
 
@@ -426,6 +464,10 @@ const LoginPage = ({ onLoginSuccess, onBack, onUltraAdminLogin }) => {
     try {
       setLoadingRole(roleKey);
       const auth = await login(email, password, roleKey);
+      if (verifiedOrg && auth?.organizationId && Number(auth.organizationId) !== Number(verifiedOrg.id)) {
+        alert(`This account does not belong to ${verifiedOrg.name} (${verifiedOrg.orgCode}). Please switch organization or use a valid account for this organization.`);
+        return;
+      }
       onLoginSuccess(auth);
     } catch (err) {
       alert(err.message || "Login failed");
@@ -465,14 +507,73 @@ const LoginPage = ({ onLoginSuccess, onBack, onUltraAdminLogin }) => {
         background: `radial-gradient(ellipse 80% 80% at 50% 50%, rgba(124,58,237,.12), transparent 70%)`,
       }}>
         {/* Title */}
-        <div style={{ textAlign: "center", marginBottom: 36 }}>
+        <div style={{ textAlign: "center", marginBottom: 28 }}>
           <div style={{ fontFamily: "Syne", fontSize: "clamp(22px,5vw,40px)", fontWeight: 900, color: T.text, marginBottom: 8 }}>
             Welcome to <span style={{ color: T.accent }}>Zenelait</span> LMS
           </div>
-          <p style={{ color: T.muted, fontSize: 13 }}>
-            Select your role and sign in to continue
-          </p>
+          {!verifiedOrg ? (
+            <p style={{ color: T.muted, fontSize: 13 }}>
+              Enter your Organization Credentials first to open your campus login portal
+            </p>
+          ) : (
+            <div style={{ display: "inline-flex", alignItems: "center", gap: 12, flexWrap: "wrap", justifyContent: "center", marginTop: 6, padding: "8px 16px", borderRadius: 50, background: T.card, border: `1px solid ${T.border}` }}>
+              <span style={{ fontSize: 12.5, fontWeight: 700, color: T.text }}>
+                🏢 {verifiedOrg.name} <span style={{ color: T.accent }}>({verifiedOrg.orgCode})</span>
+              </span>
+              <button
+                onClick={handleSwitchOrg}
+                style={{ background: "none", border: `1px solid ${T.border}`, color: T.muted, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20, cursor: "pointer" }}
+              >
+                Switch Org
+              </button>
+            </div>
+          )}
         </div>
+
+        {!verifiedOrg ? (
+          <form
+            onSubmit={handleVerifyOrg}
+            style={{
+              width: "100%",
+              maxWidth: 420,
+              background: T.card,
+              border: `1.5px solid ${T.border}`,
+              borderRadius: 18,
+              padding: 28,
+              boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
+              marginBottom: 24,
+            }}
+          >
+            <div style={{ fontSize: 15, fontWeight: 800, color: T.text, marginBottom: 4 }}>
+              🔐 Organization Credentials
+            </div>
+            <div style={{ fontSize: 12, color: T.muted, marginBottom: 18 }}>
+              Provided by your Platform / Ultra Super Admin
+            </div>
+            <Input
+              label="Organization Code or Email *"
+              placeholder="ORG-2026-001 or org@email.com"
+              value={orgCreds.identifier}
+              onChange={(e) => setOrgCreds((p) => ({ ...p, identifier: e.target.value }))}
+            />
+            <Input
+              label="Organization Password *"
+              type="password"
+              placeholder="Enter organization password"
+              value={orgCreds.password}
+              onChange={(e) => setOrgCreds((p) => ({ ...p, password: e.target.value }))}
+            />
+            {orgError && (
+              <div style={{ fontSize: 12, color: "#EF4444", marginBottom: 12, fontWeight: 600 }}>
+                ⚠ {orgError}
+              </div>
+            )}
+            <Btn full type="submit" variant="primary" disabled={orgLoading} style={{ marginTop: 4 }}>
+              {orgLoading ? "Verifying Organization…" : "Open Organization Portal →"}
+            </Btn>
+          </form>
+        ) : (
+          <>
 
         {/* ══════════════════════════════════════════
             MOBILE VIEW  (≤ 680px)  — dropdown + panel
@@ -602,6 +703,8 @@ const LoginPage = ({ onLoginSuccess, onBack, onUltraAdminLogin }) => {
             );
           })}
         </div>
+        </>
+        )}
 
         {/* Footer links */}
         <div style={{ display: "flex", gap: 20, marginTop: 28, flexWrap: "wrap", justifyContent: "center" }}>

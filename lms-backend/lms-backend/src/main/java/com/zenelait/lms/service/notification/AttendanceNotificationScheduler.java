@@ -55,11 +55,12 @@ public class AttendanceNotificationScheduler {
                 if (records.isEmpty()) {
                     log.warn("Missing attendance detected for course: {} on date: {}", course.getTitle(), date);
                     
-                    // Retrieve admin emails for the course organization
-                    List<String> adminEmails = adminRepository.findAll().stream()
-                            .filter(a -> course.getOrganizationId() == null || course.getOrganizationId().equals(a.getOrganizationId()))
-                            .map(Admin::getEmail)
-                            .toList();
+                    // Retrieve admin emails strictly for the course's organization
+                    List<String> adminEmails = course.getOrganizationId() != null
+                            ? adminRepository.findByOrganizationId(course.getOrganizationId()).stream()
+                                    .map(Admin::getEmail)
+                                    .toList()
+                            : List.of();
 
                     if (!adminEmails.isEmpty()) {
                         notificationService.sendMissingAttendanceAlert(course, date, adminEmails);

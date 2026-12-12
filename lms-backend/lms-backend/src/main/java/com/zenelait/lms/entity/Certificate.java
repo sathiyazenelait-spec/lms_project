@@ -49,4 +49,7 @@ public class Certificate {
             certificateNumber = "CERT-" + System.currentTimeMillis() + "-" + (int)(Math.random() * 900 + 100);
         }
     }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

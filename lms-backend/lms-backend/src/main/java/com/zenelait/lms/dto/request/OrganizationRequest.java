@@ -26,4 +26,5 @@ public class OrganizationRequest {
     private String city;
     private String country;
     private String description;
+    private String orgPassword;
 }

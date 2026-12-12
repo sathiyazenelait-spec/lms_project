@@ -49,4 +49,7 @@ public class ChatMessage {
     protected void onCreate() {
         sentAt = LocalDateTime.now();
     }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

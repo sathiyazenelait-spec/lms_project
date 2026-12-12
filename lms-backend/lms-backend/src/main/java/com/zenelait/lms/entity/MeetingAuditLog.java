@@ -41,4 +41,7 @@ public class MeetingAuditLog {
     protected void onCreate() {
         timestamp = LocalDateTime.now();
     }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

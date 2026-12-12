@@ -68,4 +68,7 @@ public class Fee {
         if (this.feeType == null) this.feeType = FeeType.TUITION;
         createdAt = LocalDateTime.now();
     }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

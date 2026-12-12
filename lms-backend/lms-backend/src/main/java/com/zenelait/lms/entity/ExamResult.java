@@ -40,4 +40,7 @@ public class ExamResult {
 
     @PrePersist
     protected void onCreate() { gradedAt = LocalDateTime.now(); }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

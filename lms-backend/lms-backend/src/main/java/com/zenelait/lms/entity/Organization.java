@@ -51,6 +51,10 @@ public class Organization {
 	    @Column(unique = true, nullable = false)
 	    private String email;
 
+	    @com.fasterxml.jackson.annotation.JsonIgnore
+	    @Column(name = "org_password")
+	    private String orgPassword;
+
 	    private String phone;
 	    private String address;
 	    private String city;

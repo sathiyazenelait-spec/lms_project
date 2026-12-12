@@ -9,4 +9,5 @@ import java.util.Optional;
 public interface LeaveDayRepository extends JpaRepository<LeaveDay, Long> {
     Optional<LeaveDay> findByDate(LocalDate date);
     List<LeaveDay> findByDateBetween(LocalDate start, LocalDate end);
+    List<LeaveDay> findByOrganizationId(Long organizationId);
 }

@@ -35,4 +35,7 @@ public class MeetingResponse {
     protected void onCreate() {
         respondedAt = LocalDateTime.now();
     }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

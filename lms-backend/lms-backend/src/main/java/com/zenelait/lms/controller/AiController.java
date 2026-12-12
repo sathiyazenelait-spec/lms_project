@@ -482,7 +482,9 @@ public class AiController {
         }
 
         if (msg.contains("revenue") || msg.contains("income") || msg.contains("fee") || msg.contains("invoice")) {
-            List<Fee> allFees = feeRepository.findAll();
+            List<Fee> allFees = admin.getOrganizationId() != null
+                    ? feeRepository.findByStudentOrganizationId(admin.getOrganizationId())
+                    : List.of();
             // Filter by organization if students have it
             double totalPaid = allFees.stream()
                     .filter(f -> f.getStatus() == Fee.FeeStatus.PAID)

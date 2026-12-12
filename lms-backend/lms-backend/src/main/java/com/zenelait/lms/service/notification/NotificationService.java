@@ -110,7 +110,7 @@ public class NotificationService {
     // ══════════════════════════════════════════════════════════════════════════
     private List<String> getOrgAdminEmails(Long orgId) {
         if (orgId == null) {
-            return getAllAdminEmails();
+            return List.of();
         }
         return adminRepository.findByOrganizationId(orgId).stream()
                 .map(Admin::getEmail)

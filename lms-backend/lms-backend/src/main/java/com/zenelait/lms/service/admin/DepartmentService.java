@@ -78,9 +78,12 @@ public class DepartmentService {
 
 	// ── Update ────────────────────────────────────────────────────────────
 	@CacheEvict(value = "activeDepartments", allEntries = true)
-	public Department update(Long id, DepartmentRequest req) {
+	public Department update(Long id, DepartmentRequest req, Long adminOrgId) {
 		Department dept = departmentRepository.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Department not found: " + id));
+		if (adminOrgId == null || !adminOrgId.equals(dept.getOrganizationId())) {
+			throw new BadRequestException("Access denied: department belongs to another organization");
+		}
 
 		Long orgId = dept.getOrganizationId();
 		String cleanNewName = req.getName().replaceAll("\\s+", "").toLowerCase();
@@ -105,18 +108,23 @@ public class DepartmentService {
 
 	// ── Toggle active ─────────────────────────────────────────────────────
 	@CacheEvict(value = "activeDepartments", allEntries = true)
-	public Department toggleActive(Long id, boolean active) {
+	public Department toggleActive(Long id, boolean active, Long adminOrgId) {
 		Department dept = departmentRepository.findById(id)
 				.orElseThrow(() -> new ResourceNotFoundException("Department not found: " + id));
+		if (adminOrgId == null || !adminOrgId.equals(dept.getOrganizationId())) {
+			throw new BadRequestException("Access denied: department belongs to another organization");
+		}
 		dept.setActive(active);
 		return departmentRepository.save(dept);
 	}
 
 	// ── Delete ────────────────────────────────────────────────────────────
 	@CacheEvict(value = "activeDepartments", allEntries = true)
-	public void delete(Long id) {
-		if (!departmentRepository.existsById(id)) {
-			throw new ResourceNotFoundException("Department not found: " + id);
+	public void delete(Long id, Long adminOrgId) {
+		Department dept = departmentRepository.findById(id)
+				.orElseThrow(() -> new ResourceNotFoundException("Department not found: " + id));
+		if (adminOrgId == null || !adminOrgId.equals(dept.getOrganizationId())) {
+			throw new BadRequestException("Access denied: department belongs to another organization");
 		}
 		departmentRepository.deleteById(id);
 	}

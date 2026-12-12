@@ -36,4 +36,7 @@ public class LiveClassAttendance {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
     }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

@@ -417,7 +417,7 @@ public class TeacherController {
         } else {
             List<Student> students = teacher.getOrganizationId() != null
                     ? studentRepository.findByOrganizationId(teacher.getOrganizationId())
-                    : studentRepository.findAll();
+                    : List.of();
             for (Student s : students) {
                 if (s.getEmail() != null) {
                     studentEmails.add(s.getEmail());

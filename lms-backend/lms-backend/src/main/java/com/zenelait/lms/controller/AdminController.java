@@ -302,7 +302,7 @@ public class AdminController {
     @GetMapping("/courses")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getAllCourses(@AuthenticationPrincipal Admin admin) {
         Long orgId = admin.getOrganizationId();
-        List<Course> courses = orgId != null ? courseRepository.findByOrganizationId(orgId) : courseRepository.findAll();
+        List<Course> courses = orgId != null ? courseRepository.findByOrganizationId(orgId) : List.of();
         // Heal any courses that have null status in DB (legacy data)
         courses.forEach(c -> {
             if (c.getStatus() == null) {
@@ -330,7 +330,7 @@ public class AdminController {
                 m.put("teacher", null);
             }
             // Find which batch(es) this course is assigned to
-            List<Map<String, Object>> batches = batchRepository.findAll().stream()
+            List<Map<String, Object>> batches = batchRepository.findByOrganizationId(orgId).stream()
             	    .filter(b -> {
             	        boolean inLegacy = b.getCourse() != null 
             	                        && b.getCourse().getId().equals(course.getId());
@@ -545,9 +545,15 @@ public class AdminController {
 //    }
     @Transactional
     @DeleteMapping("/courses/{id}")
-    public ResponseEntity<ApiResponse<Void>> deleteCourse(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Void>> deleteCourse(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Admin admin) {
         Course course = courseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found: " + id));
+        Long orgId = admin.getOrganizationId();
+        if (orgId == null || !orgId.equals(course.getOrganizationId())) {
+            throw new BadRequestException("Access denied: course belongs to another organization");
+        }
 
         // 1. Delete dependent child records first
         courseMaterialRepository.findAll().stream()
@@ -582,7 +588,7 @@ public class AdminController {
         courseRepository.removeAllBatchCourseLinks(id);
 
         // 4. Clear legacy batch.course_id FK (single column, not join table)
-        batchRepository.findAll().stream()
+        batchRepository.findByOrganizationId(orgId).stream()
                 .filter(b -> b.getCourse() != null && b.getCourse().getId().equals(id))
                 .forEach(b -> {
                     b.setCourse(null);
@@ -599,14 +605,19 @@ public class AdminController {
     @Transactional
     @GetMapping("/courses/{id}/students")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getCourseStudents(
-            @PathVariable Long id) {
-        courseRepository.findById(id)
+            @PathVariable Long id,
+            @AuthenticationPrincipal Admin admin) {
+        Course course = courseRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found: " + id));
+        Long orgId = admin.getOrganizationId();
+        if (orgId == null || !orgId.equals(course.getOrganizationId())) {
+            throw new BadRequestException("Access denied: course belongs to another organization");
+        }
         
         List<Object[]> allStudentsInCourse = studentRepository.findAllStudentsInCourse(id);
         
         // Find set of directly enrolled student IDs
-        java.util.Set<Long> directStudentIds = studentRepository.findAll().stream()
+        java.util.Set<Long> directStudentIds = studentRepository.findByOrganizationId(orgId).stream()
                 .filter(s -> s.getEnrolledCourses().stream()
                         .anyMatch(ec -> ec.getId().equals(id)))
                 .map(Student::getId)
@@ -675,7 +686,7 @@ public class AdminController {
     @GetMapping("/batches")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getAllBatches(@AuthenticationPrincipal Admin admin) {
         Long orgId = admin.getOrganizationId();
-        List<Batch> batches = orgId != null ? batchRepository.findByOrganizationId(orgId) : batchRepository.findAll();
+        List<Batch> batches = orgId != null ? batchRepository.findByOrganizationId(orgId) : List.of();
         List<Map<String, Object>> result = batches.stream().map(b -> {
             Map<String, Object> m = new java.util.LinkedHashMap<>();
             m.put("id",         b.getId());
@@ -787,6 +798,9 @@ public class AdminController {
             @RequestBody Map<String, Object> body) {
         Batch batch = batchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + id));
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(batch.getOrganizationId())) {
+            throw new BadRequestException("Access denied: batch belongs to another organization");
+        }
 
         if (body.containsKey("name")) {
             batch.setName((String) body.get("name"));
@@ -832,9 +846,13 @@ public class AdminController {
     }
     
     @PostMapping("/batches/sync-status")
-    public ResponseEntity<ApiResponse<String>> syncBatchStatuses() {
+    public ResponseEntity<ApiResponse<String>> syncBatchStatuses(@AuthenticationPrincipal Admin admin) {
+        Long orgId = admin.getOrganizationId();
+        if (orgId == null) {
+            return ResponseEntity.ok(ApiResponse.ok("No organization assigned", "done"));
+        }
         LocalDate today = LocalDate.now();
-        List<Batch> batches = batchRepository.findAll();
+        List<Batch> batches = batchRepository.findByOrganizationId(orgId);
         int active = 0, upcoming = 0, completed = 0;
 
         for (Batch batch : batches) {
@@ -868,8 +886,10 @@ public class AdminController {
      */
     @Transactional
     @PostMapping("/batches/cleanup-dept")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> cleanupCrossDeptStudents() {
-        List<Batch> batches = batchRepository.findAll();
+    public ResponseEntity<ApiResponse<Map<String, Object>>> cleanupCrossDeptStudents(
+            @AuthenticationPrincipal Admin admin) {
+        Long orgId = admin.getOrganizationId();
+        List<Batch> batches = orgId != null ? batchRepository.findByOrganizationId(orgId) : List.of();
         int totalRemoved = 0;
         List<Map<String, Object>> details = new java.util.ArrayList<>();
 
@@ -918,10 +938,14 @@ public class AdminController {
     @Transactional
     @PostMapping("/batches/{id}/students")
     public ResponseEntity<ApiResponse<Map<String, Object>>> addStudentsToBatch(
+            @AuthenticationPrincipal Admin admin,
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
         Batch batch = batchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + id));
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(batch.getOrganizationId())) {
+            throw new BadRequestException("Access denied: batch belongs to another organization");
+        }
 
         @SuppressWarnings("unchecked")
         List<Integer> studentIds = (List<Integer>) body.get("studentIds");
@@ -988,10 +1012,14 @@ public class AdminController {
     @Transactional
     @DeleteMapping("/batches/{id}/students/{studentId}")
     public ResponseEntity<ApiResponse<Void>> removeStudentFromBatch(
+            @AuthenticationPrincipal Admin admin,
             @PathVariable Long id,
             @PathVariable Long studentId) {
         Batch batch = batchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + id));
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(batch.getOrganizationId())) {
+            throw new BadRequestException("Access denied: batch belongs to another organization");
+        }
         batch.getStudents().removeIf(s -> s.getId().equals(studentId));
         batchRepository.save(batch);
         return ResponseEntity.ok(ApiResponse.ok("Student removed from batch", null));
@@ -1001,9 +1029,13 @@ public class AdminController {
     @Transactional
     @GetMapping("/batches/{id}/students")
     public ResponseEntity<ApiResponse<java.util.Set<Student>>> getBatchStudents(
+            @AuthenticationPrincipal Admin admin,
             @PathVariable Long id) {
         Batch batch = batchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + id));
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(batch.getOrganizationId())) {
+            throw new BadRequestException("Access denied: batch belongs to another organization");
+        }
         return ResponseEntity.ok(ApiResponse.ok(batch.getStudents()));
     }
 
@@ -1011,9 +1043,13 @@ public class AdminController {
     @Transactional
     @GetMapping("/batches/{id}/courses")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getBatchCourses(
+            @AuthenticationPrincipal Admin admin,
             @PathVariable Long id) {
         Batch batch = batchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + id));
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(batch.getOrganizationId())) {
+            throw new BadRequestException("Access denied: batch belongs to another organization");
+        }
 
         // Combine batch_courses (new) + legacy course_id
         java.util.Set<Course> all = new java.util.LinkedHashSet<>();
@@ -1042,10 +1078,14 @@ public class AdminController {
     @Transactional
     @PostMapping("/batches/{id}/courses")
     public ResponseEntity<ApiResponse<Map<String, Object>>> addCourseToBatch(
+            @AuthenticationPrincipal Admin admin,
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
         Batch batch = batchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + id));
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(batch.getOrganizationId())) {
+            throw new BadRequestException("Access denied: batch belongs to another organization");
+        }
 
         Long courseId = Long.valueOf(body.get("courseId").toString());
         Course course = courseRepository.findById(courseId)
@@ -1063,10 +1103,14 @@ public class AdminController {
     @Transactional
     @DeleteMapping("/batches/{id}/courses/{courseId}")
     public ResponseEntity<ApiResponse<Void>> removeCoursFromBatch(
+            @AuthenticationPrincipal Admin admin,
             @PathVariable Long id,
             @PathVariable Long courseId) {
         Batch batch = batchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + id));
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(batch.getOrganizationId())) {
+            throw new BadRequestException("Access denied: batch belongs to another organization");
+        }
         if (batch.getCourses() != null)
             batch.getCourses().removeIf(c -> c.getId().equals(courseId));
         batchRepository.save(batch);
@@ -1077,10 +1121,14 @@ public class AdminController {
     @Transactional
     @PatchMapping("/batches/{id}/course")
     public ResponseEntity<ApiResponse<Batch>> assignCourseToBatch(
+            @AuthenticationPrincipal Admin admin,
             @PathVariable Long id,
             @RequestBody Map<String, Object> body) {
         Batch batch = batchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + id));
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(batch.getOrganizationId())) {
+            throw new BadRequestException("Access denied: batch belongs to another organization");
+        }
         if (body.containsKey("courseId") && body.get("courseId") != null) {
             Long courseId = Long.valueOf(body.get("courseId").toString());
             courseRepository.findById(courseId).ifPresent(batch::setCourse);
@@ -1098,14 +1146,12 @@ public class AdminController {
             @AuthenticationPrincipal Admin admin,
             @RequestParam(required = false) Fee.FeeStatus status) {
         Long orgId = admin.getOrganizationId();
-        List<Fee> fees;
-        if (orgId != null) {
-            fees = status != null
-                    ? feeRepository.findByStudentOrganizationIdAndStatus(orgId, status)
-                    : feeRepository.findByStudentOrganizationId(orgId);
-        } else {
-            fees = status != null ? feeRepository.findByStatus(status) : feeRepository.findAll();
+        if (orgId == null) {
+            return ResponseEntity.ok(ApiResponse.ok(List.of()));
         }
+        List<Fee> fees = status != null
+                ? feeRepository.findByStudentOrganizationIdAndStatus(orgId, status)
+                : feeRepository.findByStudentOrganizationId(orgId);
         return ResponseEntity.ok(ApiResponse.ok(fees));
     }
 
@@ -1119,6 +1165,9 @@ public class AdminController {
     	}
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found: " + studentId));
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(student.getOrganizationId())) {
+            throw new BadRequestException("Access denied: student belongs to another organization");
+        }
 
         Fee.FeeBuilder feeBuilder = Fee.builder()
                 .student(student)
@@ -1169,6 +1218,9 @@ public class AdminController {
             @RequestBody Map<String, Object> body) {
         Batch batch = batchRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Batch not found: " + id));
+        if (admin.getOrganizationId() == null || !admin.getOrganizationId().equals(batch.getOrganizationId())) {
+            throw new BadRequestException("Access denied: batch belongs to another organization");
+        }
 
         if (batch.getStudents() == null || batch.getStudents().isEmpty()) {
             throw new ResourceNotFoundException("No students in this batch");
@@ -1214,9 +1266,15 @@ public class AdminController {
     }
 
     @PatchMapping("/fees/{id}/mark-paid")
-    public ResponseEntity<ApiResponse<Fee>> markFeePaid(@PathVariable Long id) {
+    public ResponseEntity<ApiResponse<Fee>> markFeePaid(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Admin admin) {
         Fee fee = feeRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Fee not found: " + id));
+        if (admin.getOrganizationId() == null || fee.getStudent() == null
+                || !admin.getOrganizationId().equals(fee.getStudent().getOrganizationId())) {
+            throw new BadRequestException("Access denied: fee belongs to another organization");
+        }
         fee.setStatus(Fee.FeeStatus.PAID);
         fee.setPaidDate(LocalDate.now());
         fee.setPaidAmount(fee.getAmount());
@@ -1226,8 +1284,13 @@ public class AdminController {
 
     // ── Announcements ─────────────────────────────────────────────────
     @GetMapping("/announcements")
-    public ResponseEntity<ApiResponse<List<Announcement>>> getAllAnnouncements() {
-        return ResponseEntity.ok(ApiResponse.ok(announcementRepository.findAll()));
+    public ResponseEntity<ApiResponse<List<Announcement>>> getAllAnnouncements(
+            @AuthenticationPrincipal Admin admin) {
+        Long orgId = admin.getOrganizationId();
+        List<Announcement> list = orgId != null
+                ? announcementRepository.findByOrganizationIdOrderByCreatedAtDesc(orgId)
+                : List.of();
+        return ResponseEntity.ok(ApiResponse.ok(list));
     }
 
     @PostMapping("/announcements")
@@ -1242,6 +1305,7 @@ public class AdminController {
                 .content((String) body.get("content"))
                 .authorName(admin.getName())
                 .targetRole(target)
+                .organizationId(admin.getOrganizationId())
                 .build();
         announcementRepository.save(ann);
         return ResponseEntity.ok(ApiResponse.ok("Announcement created", ann));
@@ -1328,9 +1392,7 @@ public class AdminController {
         Long orgId = admin.getOrganizationId();
         List<CourseEnrollmentRequest> reqs = orgId != null 
                 ? courseEnrollmentRequestRepository.findByOrganizationIdAndStatus(orgId, CourseEnrollmentRequest.EnrollmentRequestStatus.PENDING)
-                : courseEnrollmentRequestRepository.findAll().stream()
-                        .filter(r -> r.getStatus() == CourseEnrollmentRequest.EnrollmentRequestStatus.PENDING)
-                        .collect(java.util.stream.Collectors.toList());
+                : List.of();
 
         List<Map<String, Object>> result = reqs.stream().map(r -> {
             Map<String, Object> m = new java.util.LinkedHashMap<>();
@@ -1424,14 +1486,13 @@ public class AdminController {
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> getTeachersPerformance(
             @AuthenticationPrincipal Admin admin) {
         Long orgId = admin.getOrganizationId();
-        List<Teacher> teachers = orgId != null
-                ? teacherRepository.findByOrganizationId(orgId)
-                : teacherRepository.findAll();
+        if (orgId == null) {
+            return ResponseEntity.ok(ApiResponse.ok(List.of()));
+        }
+        List<Teacher> teachers = teacherRepository.findByOrganizationId(orgId);
 
         // Fetch all org batches once for reuse
-        List<Batch> allBatches = orgId != null
-                ? batchRepository.findByOrganizationId(orgId)
-                : batchRepository.findAll();
+        List<Batch> allBatches = batchRepository.findByOrganizationId(orgId);
 
         List<Map<String, Object>> list = new java.util.ArrayList<>();
         for (Teacher t : teachers) {
@@ -1700,7 +1761,9 @@ public class AdminController {
     // ── Leave Management Endpoints ──
     @GetMapping("/leaves")
     public ResponseEntity<ApiResponse<List<LeaveDay>>> getLeaves(@AuthenticationPrincipal Admin admin) {
-        return ResponseEntity.ok(ApiResponse.ok(leaveDayRepository.findAll()));
+        Long orgId = admin.getOrganizationId();
+        return ResponseEntity.ok(ApiResponse.ok(
+                orgId != null ? leaveDayRepository.findByOrganizationId(orgId) : List.of()));
     }
 
     // ── Password Reset Approval Endpoints (Super Admin Only) ──────────────────

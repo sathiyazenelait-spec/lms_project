@@ -102,14 +102,20 @@ public class ChatController {
         return ResponseEntity.ok(ApiResponse.ok("Message sent", toMap(msg)));
     }
 
-    /** Search all parents (for teacher to start a new conversation) */
+    /** Search all parents in the teacher's organization */
     @GetMapping("/api/teacher/chat/search-parents")
     @PreAuthorize("hasRole('TEACHER')")
     @Transactional
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> teacherSearchParents(
+            @AuthenticationPrincipal Teacher teacher,
             @RequestParam(defaultValue = "") String q) {
 
-        List<Parent> all = parentRepo.findAll();
+        Long orgId = teacher.getOrganizationId();
+        List<Parent> all = orgId != null
+                ? parentRepo.findAll().stream()
+                        .filter(p -> orgId.equals(p.getOrganizationId()))
+                        .collect(Collectors.toList())
+                : List.of();
         String query = q.toLowerCase();
 
         List<Map<String, Object>> result = all.stream()
@@ -208,14 +214,20 @@ public class ChatController {
         return ResponseEntity.ok(ApiResponse.ok("Message sent", toMap(msg)));
     }
 
-    /** Search all teachers (for parent to start a new conversation) */
+    /** Search all teachers in the parent's organization */
     @GetMapping("/api/parent/chat/search-teachers")
     @PreAuthorize("hasRole('PARENT')")
     @Transactional
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> parentSearchTeachers(
+            @AuthenticationPrincipal Parent parent,
             @RequestParam(defaultValue = "") String q) {
 
-        List<Teacher> all = teacherRepo.findAll();
+        Long orgId = parent.getOrganizationId();
+        List<Teacher> all = orgId != null
+                ? teacherRepo.findAll().stream()
+                        .filter(t -> orgId.equals(t.getOrganizationId()))
+                        .collect(Collectors.toList())
+                : List.of();
         String query = q.toLowerCase();
 
         List<Map<String, Object>> result = all.stream()

@@ -76,4 +76,7 @@ public class CourseMaterial {
 
     @PreUpdate
     protected void onUpdate() { updatedAt = LocalDateTime.now(); }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

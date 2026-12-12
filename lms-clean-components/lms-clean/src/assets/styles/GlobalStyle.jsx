@@ -2,8 +2,10 @@ import { T } from "./theme";
 
 const GlobalStyle = () => (
   <style>{`
-    @import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800;900&family=DM+Sans:wght@300;400;500;600;700&display=swap');
-    
+    @font-face { font-family: 'Syne'; src: local('Times New Roman'), local('TimesNewRomanPSMT'); }
+    @font-face { font-family: 'Playfair Display'; src: local('Times New Roman'), local('TimesNewRomanPSMT'); }
+    @font-face { font-family: 'DM Sans'; src: local('Arial'), local('ArialMT'); }
+
     :root {
       --bg: #06040F;
       --bg2: #0E0A1E;
@@ -26,34 +28,35 @@ const GlobalStyle = () => (
     }
 
     :root[data-theme="bright"] {
-      --bg: #FAFAFA;
-      --bg2: #F4F4F7;
-      --bg3: #E4E4EB;
+      --bg: #F4F7F4;
+      --bg2: #ECF2EC;
+      --bg3: #DCE6DC;
       --card: #FFFFFF;
-      --card2: #EFEFF4;
-      --border: #DCDCE6;
-      --primary: #7C3AED;
-      --primaryL: #A855F7;
-      --primaryD: #5B21B6;
-      --accent: #0891B2;
+      --card2: #F0F5F0;
+      --border: #C4D4C4;
+      --primary: #047857;
+      --primaryL: #800020;
+      --primaryD: #09090B;
+      --accent: #800020;
       --accentG: #059669;
-      --accentR: #DC2626;
-      --accentY: #D97706;
-      --text: #0E0B1A;
-      --muted: #6B5E99;
+      --accentR: #800020;
+      --accentY: #111827;
+      --text: #09090B;
+      --muted: #374151;
       --white: #FFFFFF;
-      --header-bg: rgba(255, 255, 255, 0.9);
-      --dropdown-bg: rgba(244, 244, 247, 0.98);
+      --header-bg: rgba(255, 255, 255, 0.92);
+      --dropdown-bg: rgba(244, 247, 244, 0.98);
     }
 
     *{margin:0;padding:0;box-sizing:border-box;}
-    body{font-family:'DM Sans',sans-serif;background:${T.bg};color:${T.text};min-height:100vh;overflow-x:hidden;}
+    body{font-family:Arial,sans-serif;background:${T.bg};color:${T.text};min-height:100vh;overflow-x:hidden;}
+    h1,h2,h3,h4,h5,h6{font-family:'Times New Roman',Times,serif;}
     ::-webkit-scrollbar{width:5px;height:5px;}
     ::-webkit-scrollbar-track{background:${T.bg2};}
     ::-webkit-scrollbar-thumb{background:${T.border};border-radius:3px;}
     ::-webkit-scrollbar-thumb:hover{background:${T.primary};}
-    input,select,textarea{font-family:'DM Sans',sans-serif;}
-    button,a{font-family:'DM Sans',sans-serif;cursor:pointer;}
+    input,select,textarea{font-family:Arial,sans-serif;}
+    button,a{font-family:Arial,sans-serif;cursor:pointer;}
     @keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
     @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
     @keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(124,58,237,.7);}70%{transform:scale(1.05);box-shadow:0 0 0 12px rgba(124,58,237,0);}}

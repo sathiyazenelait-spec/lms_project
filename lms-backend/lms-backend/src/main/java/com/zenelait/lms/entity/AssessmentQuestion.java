@@ -45,4 +45,7 @@ public class AssessmentQuestion {
     private String difficulty; // EASY, MEDIUM, HARD
 
     private String imageUrl;
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

@@ -53,4 +53,7 @@ public class ForumReply {
     public String getAuthorRole() {
         return repliedByTeacher != null ? "TEACHER" : "STUDENT";
     }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

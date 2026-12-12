@@ -14,7 +14,7 @@ export async function request(path, options = {}) {
     const raw = localStorage.getItem("zenelait-auth");
     let token = null;
     if (raw) {
-      try { token = JSON.parse(raw).accessToken; } catch {}
+      try { token = JSON.parse(raw).accessToken; } catch { }
     }
 
     const res = await fetch(`${API_BASE}${path}`, {
@@ -90,27 +90,27 @@ export async function registerUser(payload) {
   });
 }
 
-export async function adminRegisterUser(payload){
+export async function adminRegisterUser(payload) {
   const role = payload.role.toLowerCase();
-  return request(`/admin/${role}/create`,{ method: "POST", body: JSON.stringify(payload) })
+  return request(`/admin/${role}/create`, { method: "POST", body: JSON.stringify(payload) })
 }
 
 // ── Departments (public) ──────────────────────────────────────────────────────
 export async function getActiveDepartments() {
-  const res  = await fetch(`${API_BASE}/public/departments`);
+  const res = await fetch(`${API_BASE}/public/departments`);
   const body = await res.json().catch(() => ({}));
   return Array.isArray(body.data) ? body.data : [];
 }
 
 export async function getActiveDepartmentsByOrg(orgId) {
-  const res  = await fetch(`${API_BASE}/public/organizations/${orgId}/departments`);
+  const res = await fetch(`${API_BASE}/public/organizations/${orgId}/departments`);
   const body = await res.json().catch(() => ({}));
   return Array.isArray(body.data) ? body.data : [];
 }
 
 // ── Organizations (public) ───────────────────────────────────────────────────
 export async function getOrganizations() {
-  const res  = await fetch(`${API_BASE}/public/organizations`);
+  const res = await fetch(`${API_BASE}/public/organizations`);
   const body = await res.json().catch(() => ({}));
   return Array.isArray(body.data) ? body.data : [];
 }
@@ -123,103 +123,103 @@ export async function startDemo(payload) {
 }
 
 // ── Admin ─────────────────────────────────────────────────────────────────────
-export async function getAdminStats()             { return request("/admin/stats"); }
-export async function getAdminProfile()           { return request("/admin/profile"); }
-export async function updateAdminProfile(body)    { return request("/admin/profile", { method: "PUT", body: JSON.stringify(body) }); }
-export async function getRevenueSummary()         { return request("/admin/revenue/summary"); }
-export async function getNonsuperAdmins() {return request("/admin/nonsuperadmin")}
+export async function getAdminStats() { return request("/admin/stats"); }
+export async function getAdminProfile() { return request("/admin/profile"); }
+export async function updateAdminProfile(body) { return request("/admin/profile", { method: "PUT", body: JSON.stringify(body) }); }
+export async function getRevenueSummary() { return request("/admin/revenue/summary"); }
+export async function getNonsuperAdmins() { return request("/admin/nonsuperadmin") }
 export async function deleteAdmin(id) {
   return request(`/admin/admins/${id}`, { method: "DELETE" });
 }
- 
+
 
 // Departments
-export async function getOrgDepartments(orgId) {return request(`/admin/organizations/${orgId}/departments`);}
-export async function getAllDepartments()           { return request("/admin/departments"); }
-export async function createDepartment(body)       { return request("/admin/departments", { method: "POST", body: JSON.stringify(body) }); }
-export async function updateDepartment(id, body)   { return request(`/admin/departments/${id}`, { method: "PUT", body: JSON.stringify(body) }); }
-export async function deleteDepartment(id)         { return request(`/admin/departments/${id}`, { method: "DELETE" }); }
+export async function getOrgDepartments(orgId) { return request(`/admin/organizations/${orgId}/departments`); }
+export async function getAllDepartments() { return request("/admin/departments"); }
+export async function createDepartment(body) { return request("/admin/departments", { method: "POST", body: JSON.stringify(body) }); }
+export async function updateDepartment(id, body) { return request(`/admin/departments/${id}`, { method: "PUT", body: JSON.stringify(body) }); }
+export async function deleteDepartment(id) { return request(`/admin/departments/${id}`, { method: "DELETE" }); }
 export async function toggleDepartment(id, active) { return request(`/admin/departments/${id}/toggle`, { method: "PATCH", body: JSON.stringify({ active }) }); }
 
 // Students
-export async function getAllStudents()            { return request("/admin/students"); }
-export async function getStudent(id)             { return request(`/admin/students/${id}`); }
-export async function toggleStudent(id, active)  { return request(`/admin/students/${id}/activate`, { method: "PATCH", body: JSON.stringify({ active }) }); }
-export async function deleteStudent(id)          { return request(`/admin/students/${id}`, { method: "DELETE" }); }
+export async function getAllStudents() { return request("/admin/students"); }
+export async function getStudent(id) { return request(`/admin/students/${id}`); }
+export async function toggleStudent(id, active) { return request(`/admin/students/${id}/activate`, { method: "PATCH", body: JSON.stringify({ active }) }); }
+export async function deleteStudent(id) { return request(`/admin/students/${id}`, { method: "DELETE" }); }
 export async function getStudentCourseStudents(courseId) {
   return request(`/student/courses/${courseId}/students`);
 }
 // Teachers
-export async function getAllTeachers()            { return request("/admin/teachers"); }
-export async function getTeacher(id)             { return request(`/admin/teachers/${id}`); }
-export async function toggleTeacher(id, active)  { return request(`/admin/teachers/${id}/activate`, { method: "PATCH", body: JSON.stringify({ active }) }); }
-export async function deleteTeacher(id)          { return request(`/admin/teachers/${id}`, { method: "DELETE" }); }
+export async function getAllTeachers() { return request("/admin/teachers"); }
+export async function getTeacher(id) { return request(`/admin/teachers/${id}`); }
+export async function toggleTeacher(id, active) { return request(`/admin/teachers/${id}/activate`, { method: "PATCH", body: JSON.stringify({ active }) }); }
+export async function deleteTeacher(id) { return request(`/admin/teachers/${id}`, { method: "DELETE" }); }
 
 // Parents
-export async function getAllParents()             { return request("/admin/parents"); }
-export async function deleteParent(id)           { return request(`/admin/parents/${id}`, { method: "DELETE" }); }
+export async function getAllParents() { return request("/admin/parents"); }
+export async function deleteParent(id) { return request(`/admin/parents/${id}`, { method: "DELETE" }); }
 
 // Courses
-export async function getAllCourses()             { return request("/admin/courses"); }
-export async function createCourse(body)         { return request("/admin/courses", { method: "POST", body: JSON.stringify(body) }); }
-export async function updateCourse(id, body)     { return request(`/admin/courses/${id}`, { method: "PUT", body: JSON.stringify(body) }); }
-export async function deleteCourse(id)           { return request(`/admin/courses/${id}`, { method: "DELETE" }); }
-export async function getCourseStudents(id)                          { return request(`/admin/courses/${id}/students`); }
-export async function enrollStudentsInCourse(id, studentIds)         { return request(`/admin/courses/${id}/students`, { method: "POST", body: JSON.stringify({ studentIds }) }); }
+export async function getAllCourses() { return request("/admin/courses"); }
+export async function createCourse(body) { return request("/admin/courses", { method: "POST", body: JSON.stringify(body) }); }
+export async function updateCourse(id, body) { return request(`/admin/courses/${id}`, { method: "PUT", body: JSON.stringify(body) }); }
+export async function deleteCourse(id) { return request(`/admin/courses/${id}`, { method: "DELETE" }); }
+export async function getCourseStudents(id) { return request(`/admin/courses/${id}/students`); }
+export async function enrollStudentsInCourse(id, studentIds) { return request(`/admin/courses/${id}/students`, { method: "POST", body: JSON.stringify({ studentIds }) }); }
 export async function unenrollStudentFromCourse(courseId, studentId) { return request(`/admin/courses/${courseId}/students/${studentId}`, { method: "DELETE" }); }
 
 // Batches
-export async function getAllBatches()             { return request("/admin/batches"); }
-export async function createBatch(body)          { return request("/admin/batches", { method: "POST", body: JSON.stringify(body) }); }
-export async function updateBatch(id, body)      { return request(`/admin/batches/${id}`, { method: "PUT", body: JSON.stringify(body) }); }
-export async function deleteBatch(id)            { return request(`/admin/batches/${id}`, { method: "DELETE" }); }
-export async function syncBatchStatuses()        { return request("/admin/batches/sync-status",   { method: "POST" }); }
-export async function cleanupCrossDeptStudents() { return request("/admin/batches/cleanup-dept",  { method: "POST" }); }
-export async function getBatchStudents(id)                       { return request(`/admin/batches/${id}/students`); }
-export async function addStudentsToBatch(id, studentIds)         { return request(`/admin/batches/${id}/students`, { method: "POST", body: JSON.stringify({ studentIds }) }); }
+export async function getAllBatches() { return request("/admin/batches"); }
+export async function createBatch(body) { return request("/admin/batches", { method: "POST", body: JSON.stringify(body) }); }
+export async function updateBatch(id, body) { return request(`/admin/batches/${id}`, { method: "PUT", body: JSON.stringify(body) }); }
+export async function deleteBatch(id) { return request(`/admin/batches/${id}`, { method: "DELETE" }); }
+export async function syncBatchStatuses() { return request("/admin/batches/sync-status", { method: "POST" }); }
+export async function cleanupCrossDeptStudents() { return request("/admin/batches/cleanup-dept", { method: "POST" }); }
+export async function getBatchStudents(id) { return request(`/admin/batches/${id}/students`); }
+export async function addStudentsToBatch(id, studentIds) { return request(`/admin/batches/${id}/students`, { method: "POST", body: JSON.stringify({ studentIds }) }); }
 export async function removeStudentFromBatch(batchId, studentId) { return request(`/admin/batches/${batchId}/students/${studentId}`, { method: "DELETE" }); }
-export async function assignCourseToBatch(id, courseId)          { return request(`/admin/batches/${id}/course`, { method: "PATCH", body: JSON.stringify({ courseId }) }); }
-export async function generateBatchFee(batchId, body)            { return request(`/admin/batches/${batchId}/fees`, { method: "POST", body: JSON.stringify(body) }); }
+export async function assignCourseToBatch(id, courseId) { return request(`/admin/batches/${id}/course`, { method: "PATCH", body: JSON.stringify({ courseId }) }); }
+export async function generateBatchFee(batchId, body) { return request(`/admin/batches/${batchId}/fees`, { method: "POST", body: JSON.stringify(body) }); }
 
 // Fees
-export async function getAllFees(status)         { return request(`/admin/fees${status ? `?status=${status}` : ""}`); }
-export async function createFee(body)            { return request("/admin/fees", { method: "POST", body: JSON.stringify(body) }); }
-export async function markFeePaid(id)            { return request(`/admin/fees/${id}/mark-paid`, { method: "PATCH" }); }
+export async function getAllFees(status) { return request(`/admin/fees${status ? `?status=${status}` : ""}`); }
+export async function createFee(body) { return request("/admin/fees", { method: "POST", body: JSON.stringify(body) }); }
+export async function markFeePaid(id) { return request(`/admin/fees/${id}/mark-paid`, { method: "PATCH" }); }
 
 // Announcements
-export async function getAllAnnouncements()      { return request("/admin/announcements"); }
-export async function createAnnouncement(body)  { return request("/admin/announcements", { method: "POST", body: JSON.stringify(body) }); }
-export async function deleteAnnouncement(id)    { return request(`/admin/announcements/${id}`, { method: "DELETE" }); }
+export async function getAllAnnouncements() { return request("/admin/announcements"); }
+export async function createAnnouncement(body) { return request("/admin/announcements", { method: "POST", body: JSON.stringify(body) }); }
+export async function deleteAnnouncement(id) { return request(`/admin/announcements/${id}`, { method: "DELETE" }); }
 
 // ── Student ───────────────────────────────────────────────────────────────────
-export async function getStudentProfile()        { return request("/student/profile"); }
+export async function getStudentProfile() { return request("/student/profile"); }
 export async function updateStudentProfile(body) { return request("/student/profile", { method: "PUT", body: JSON.stringify(body) }); }
-export async function getStudentBatches()        { return request("/student/batches"); }
-export async function getStudentCourses()        { return request("/student/courses"); }
-export async function getAvailableCourses()      { return request("/student/courses/available"); }
+export async function getStudentBatches() { return request("/student/batches"); }
+export async function getStudentCourses() { return request("/student/courses"); }
+export async function getAvailableCourses() { return request("/student/courses/available"); }
 export async function getCourseDetails(courseId) { return request(`/student/courses/${courseId}/details`); }
-export async function unenrollCourse(courseId)   { return request(`/student/courses/${courseId}/unenroll`, { method: "POST" }); }
+export async function unenrollCourse(courseId) { return request(`/student/courses/${courseId}/unenroll`, { method: "POST" }); }
 export async function getStudentAssignments(courseId) {
   return request(`/student/assignments${courseId ? `?courseId=${courseId}` : ""}`);
 }
 export async function submitAssignment(id, body) {
   return request(`/student/assignments/${id}/submit`, { method: "POST", body: JSON.stringify(body) });
 }
-export async function getStudentSubmissions()    { return request("/student/submissions"); }
+export async function getStudentSubmissions() { return request("/student/submissions"); }
 export async function getStudentAttendance(courseId) {
   return request(`/student/attendance?courseId=${courseId}`);
 }
-export async function getStudentFees()           { return request("/student/fees"); }
-export async function getStudentNotifications()  { return request("/student/notifications"); }
-export async function markStudentNotifRead(id)   { return request(`/student/notifications/${id}/read`, { method: "PATCH" }); }
-export async function getStudentAnnouncements()  { return request("/student/announcements"); }
+export async function getStudentFees() { return request("/student/fees"); }
+export async function getStudentNotifications() { return request("/student/notifications"); }
+export async function markStudentNotifRead(id) { return request(`/student/notifications/${id}/read`, { method: "PATCH" }); }
+export async function getStudentAnnouncements() { return request("/student/announcements"); }
 
 // ── Student Forum ─────────────────────────────────────────────────────────────
-export async function getStudentForumCourses()               { return request("/student/forum/courses"); }
-export async function getStudentForumPosts(courseId)         { return request(`/student/forum/courses/${courseId}/posts`); }
+export async function getStudentForumCourses() { return request("/student/forum/courses"); }
+export async function getStudentForumPosts(courseId) { return request(`/student/forum/courses/${courseId}/posts`); }
 export async function createStudentForumPost(courseId, body) { return request(`/student/forum/courses/${courseId}/posts`, { method: "POST", body: JSON.stringify(body) }); }
-export async function replyStudentForumPost(postId, body)    { return request(`/student/forum/posts/${postId}/replies`, { method: "POST", body: JSON.stringify(body) }); }
-export async function deleteStudentForumPost(postId)         { return request(`/student/forum/posts/${postId}`, { method: "DELETE" }); }
+export async function replyStudentForumPost(postId, body) { return request(`/student/forum/posts/${postId}/replies`, { method: "POST", body: JSON.stringify(body) }); }
+export async function deleteStudentForumPost(postId) { return request(`/student/forum/posts/${postId}`, { method: "DELETE" }); }
 export async function getStudentAttendanceTrack() {
   return request("/student/performance"); // logged-in student
 }
@@ -228,27 +228,27 @@ export async function getStudentCourseAttendance(courseId) {
 }
 
 // ── Teacher Forum ─────────────────────────────────────────────────────────────
-export async function getTeacherForumCourses()               { return request("/teacher/forum/courses"); }
-export async function getTeacherForumPosts(courseId)         { return request(`/teacher/forum/courses/${courseId}/posts`); }
-export async function getTeacherForumMembers(courseId)       { return request(`/teacher/forum/courses/${courseId}/members`); }
+export async function getTeacherForumCourses() { return request("/teacher/forum/courses"); }
+export async function getTeacherForumPosts(courseId) { return request(`/teacher/forum/courses/${courseId}/posts`); }
+export async function getTeacherForumMembers(courseId) { return request(`/teacher/forum/courses/${courseId}/members`); }
 export async function createTeacherForumPost(courseId, body) { return request(`/teacher/forum/courses/${courseId}/posts`, { method: "POST", body: JSON.stringify(body) }); }
-export async function replyTeacherForumPost(postId, body)    { return request(`/teacher/forum/posts/${postId}/replies`, { method: "POST", body: JSON.stringify(body) }); }
-export async function deleteTeacherForumPost(postId)         { return request(`/teacher/forum/posts/${postId}`, { method: "DELETE" }); }
-export async function deleteTeacherForumReply(replyId)       { return request(`/teacher/forum/replies/${replyId}`, { method: "DELETE" }); }
+export async function replyTeacherForumPost(postId, body) { return request(`/teacher/forum/posts/${postId}/replies`, { method: "POST", body: JSON.stringify(body) }); }
+export async function deleteTeacherForumPost(postId) { return request(`/teacher/forum/posts/${postId}`, { method: "DELETE" }); }
+export async function deleteTeacherForumReply(replyId) { return request(`/teacher/forum/replies/${replyId}`, { method: "DELETE" }); }
 
 // ── Teacher ───────────────────────────────────────────────────────────────────
-export async function getTeacherProfile()        { return request("/teacher/profile"); }
+export async function getTeacherProfile() { return request("/teacher/profile"); }
 export async function updateTeacherProfile(body) { return request("/teacher/profile", { method: "PUT", body: JSON.stringify(body) }); }
-export async function getTeacherCourses()        { return request("/teacher/courses"); }
-export async function getTeacherAssignments()    { return request("/teacher/assignments"); }
-export async function createAssignment(body)     { return request("/teacher/assignments", { method: "POST", body: JSON.stringify(body) }); }
-export async function deleteAssignment(id)       { return request(`/teacher/assignments/${id}`, { method: "DELETE" }); }
+export async function getTeacherCourses() { return request("/teacher/courses"); }
+export async function getTeacherAssignments() { return request("/teacher/assignments"); }
+export async function createAssignment(body) { return request("/teacher/assignments", { method: "POST", body: JSON.stringify(body) }); }
+export async function deleteAssignment(id) { return request(`/teacher/assignments/${id}`, { method: "DELETE" }); }
 export async function getSubmissionsForAssignment(id) { return request(`/teacher/assignments/${id}/submissions`); }
-export async function gradeSubmission(id, body)  { return request(`/teacher/submissions/${id}/grade`, { method: "PATCH", body: JSON.stringify(body) }); }
+export async function gradeSubmission(id, body) { return request(`/teacher/submissions/${id}/grade`, { method: "PATCH", body: JSON.stringify(body) }); }
 export async function bulkExtendAssignmentDeadline(id, newDueDate) { return request(`/teacher/assignments/${id}/bulk-extend`, { method: "POST", body: JSON.stringify({ newDueDate }) }); }
 export async function sendTaskReminder(id) { return request(`/teacher/assignments/${id}/remind`, { method: "POST" }); }
 export async function requestResubmission(subId, feedback) { return request(`/teacher/submissions/${subId}/request-resubmission`, { method: "POST", body: JSON.stringify({ feedback }) }); }
-export async function markAttendance(body)       { return request("/teacher/attendance", { method: "POST", body: JSON.stringify(body) }); }
+export async function markAttendance(body) { return request("/teacher/attendance", { method: "POST", body: JSON.stringify(body) }); }
 export async function getAttendanceForDate(courseId, date) {
   return request(`/teacher/attendance?courseId=${courseId}&date=${date}`);
 }
@@ -256,57 +256,57 @@ export async function createTeacherAnnouncement(body) {
   return request("/teacher/announcements", { method: "POST", body: JSON.stringify(body) });
 }
 
-export async function getTeacherNotifications()  { return request("/teacher/notifications"); }
+export async function getTeacherNotifications() { return request("/teacher/notifications"); }
 export async function getTaskTemplates() { return request("/teacher/task-templates"); }
 export async function createTaskTemplate(body) { return request("/teacher/task-templates", { method: "POST", body: JSON.stringify(body) }); }
 export async function deleteTaskTemplate(id) { return request(`/teacher/task-templates/${id}`, { method: "DELETE" }); }
 // ── Teacher Courses ──────────────────────────────────────────────
 export async function getTeacherCourseStudents(courseId) {
   return request(`/teacher/courses/${courseId}/students`);
-}export async function getCourseAttendance(courseId) {
+} export async function getCourseAttendance(courseId) {
   return request(`/teacher/courses/${courseId}/attendance`); // returns [{studentId, status}, ...]
 }
 
 
 // ── Parent ────────────────────────────────────────────────────────────────────
-export async function getParentProfile()         { return request("/parent/profile"); }
-export async function updateParentProfile(body)  { return request("/parent/profile", { method: "PUT", body: JSON.stringify(body) }); }
-export async function getMyChildren()            { return request("/parent/children"); }
-export async function linkChild(studentCode)     { return request("/parent/children/link", { method: "POST", body: JSON.stringify({ studentCode }) }); }
-export async function getChildFees(childId)      { return request(`/parent/children/${childId}/fees`); }
+export async function getParentProfile() { return request("/parent/profile"); }
+export async function updateParentProfile(body) { return request("/parent/profile", { method: "PUT", body: JSON.stringify(body) }); }
+export async function getMyChildren() { return request("/parent/children"); }
+export async function linkChild(studentCode) { return request("/parent/children/link", { method: "POST", body: JSON.stringify({ studentCode }) }); }
+export async function getChildFees(childId) { return request(`/parent/children/${childId}/fees`); }
 export async function getChildAttendance(childId, courseId) {
   return request(`/parent/children/${childId}/attendance?courseId=${courseId}`);
 }
 export async function getChildDashboardDetails(childId) {
   return request(`/parent/children/${childId}/dashboard-details`);
 }
-export async function getParentAnnouncements()   { return request("/parent/announcements"); }
-export async function getParentNotifications()   { return request("/parent/notifications"); }
+export async function getParentAnnouncements() { return request("/parent/announcements"); }
+export async function getParentNotifications() { return request("/parent/notifications"); }
 
 // ── Course Materials (Learning Board) ────────────────────────────────────────
-export async function getTeacherMaterials(courseId)    { return request(`/teacher/materials${courseId ? `?courseId=${courseId}` : ""}`); }
-export async function getTeacherStudents()             { return request("/teacher/students"); }
-export async function uploadMaterial(body)             { return request("/teacher/materials", { method: "POST", body: JSON.stringify(body) }); }
-export async function toggleMaterialVisibility(id)    { return request(`/teacher/materials/${id}/visibility`, { method: "PATCH" }); }
-export async function deleteMaterial(id)               { return request(`/teacher/materials/${id}`, { method: "DELETE" }); }
-export async function getStudentMaterials(courseId)   { return request(`/student/materials${courseId ? `?courseId=${courseId}` : ""}`); }
-export async function startLiveClass(id)               { return request(`/teacher/materials/${id}/start`, { method: "POST" }); }
-export async function joinLiveClass(id)                { return request(`/student/materials/${id}/join`, { method: "POST" }); }
-export async function getLiveClassAttendance(id)       { return request(`/teacher/materials/${id}/attendance`); }
+export async function getTeacherMaterials(courseId) { return request(`/teacher/materials${courseId ? `?courseId=${courseId}` : ""}`); }
+export async function getTeacherStudents() { return request("/teacher/students"); }
+export async function uploadMaterial(body) { return request("/teacher/materials", { method: "POST", body: JSON.stringify(body) }); }
+export async function toggleMaterialVisibility(id) { return request(`/teacher/materials/${id}/visibility`, { method: "PATCH" }); }
+export async function deleteMaterial(id) { return request(`/teacher/materials/${id}`, { method: "DELETE" }); }
+export async function getStudentMaterials(courseId) { return request(`/student/materials${courseId ? `?courseId=${courseId}` : ""}`); }
+export async function startLiveClass(id) { return request(`/teacher/materials/${id}/start`, { method: "POST" }); }
+export async function joinLiveClass(id) { return request(`/student/materials/${id}/join`, { method: "POST" }); }
+export async function getLiveClassAttendance(id) { return request(`/teacher/materials/${id}/attendance`); }
 export async function getTeacherColleagues(dept) { return request(`/teacher/colleagues${dept ? `?department=${encodeURIComponent(dept)}` : ""}`); }
 export async function getTeacherDeptStudents(dept) { return request(`/teacher/dept-students?department=${encodeURIComponent(dept)}`); }
 export async function getTeacherBatches() { return request("/teacher/batches"); }
 export async function createTeacherCourse(body) { return request("/teacher/courses/create", { method: "POST", body: JSON.stringify(body) }); }
 
 // ── Notifications — all roles ─────────────────────────────────────────────────
-export async function markStudentNotifReadAll()    { return request("/student/notifications/read-all", { method: "PATCH" }); }
-export async function getAdminNotifications()      { return request("/admin/notifications"); }
-export async function markAdminNotifRead(id)       { return request(`/admin/notifications/${id}/read`, { method: "PATCH" }); }
-export async function markAdminNotifReadAll()      { return request("/admin/notifications/read-all", { method: "PATCH" }); }
-export async function markTeacherNotifRead(id)     { return request(`/teacher/notifications/${id}/read`, { method: "PATCH" }); }
-export async function markTeacherNotifReadAll()    { return request("/teacher/notifications/read-all", { method: "PATCH" }); }
-export async function markParentNotifRead(id)      { return request(`/parent/notifications/${id}/read`, { method: "PATCH" }); }
-export async function markParentNotifReadAll()     { return request("/parent/notifications/read-all", { method: "PATCH" }); }
+export async function markStudentNotifReadAll() { return request("/student/notifications/read-all", { method: "PATCH" }); }
+export async function getAdminNotifications() { return request("/admin/notifications"); }
+export async function markAdminNotifRead(id) { return request(`/admin/notifications/${id}/read`, { method: "PATCH" }); }
+export async function markAdminNotifReadAll() { return request("/admin/notifications/read-all", { method: "PATCH" }); }
+export async function markTeacherNotifRead(id) { return request(`/teacher/notifications/${id}/read`, { method: "PATCH" }); }
+export async function markTeacherNotifReadAll() { return request("/teacher/notifications/read-all", { method: "PATCH" }); }
+export async function markParentNotifRead(id) { return request(`/parent/notifications/${id}/read`, { method: "PATCH" }); }
+export async function markParentNotifReadAll() { return request("/parent/notifications/read-all", { method: "PATCH" }); }
 
 // ── Contact Messages ──────────────────────────────────────────────────────────
 export async function submitContactMessage(body) { return request("/public/contact", { method: "POST", body: JSON.stringify(body) }); }
@@ -315,18 +315,18 @@ export async function updateContactStatus(id, status) { return request(`/admin/c
 export async function deleteContactMessage(id) { return request(`/admin/contact-messages/${id}`, { method: "DELETE" }); }
 
 // ── Timetable ─────────────────────────────────────────────────────────────────
-export async function getActiveTimetable()        { return request("/admin/timetable"); }
-export async function getActiveBatchesForTT()     { return request("/admin/timetable/active-batches"); }
-export async function createTimetableSlot(body)   { return request("/admin/timetable", { method: "POST", body: JSON.stringify(body) }); }
-export async function deleteTimetableSlot(id)     { return request(`/admin/timetable/${id}`, { method: "DELETE" }); }
+export async function getActiveTimetable() { return request("/admin/timetable"); }
+export async function getActiveBatchesForTT() { return request("/admin/timetable/active-batches"); }
+export async function createTimetableSlot(body) { return request("/admin/timetable", { method: "POST", body: JSON.stringify(body) }); }
+export async function deleteTimetableSlot(id) { return request(`/admin/timetable/${id}`, { method: "DELETE" }); }
 export async function updateTimetableSlot(id, body) { return request(`/admin/timetable/${id}`, { method: "PUT", body: JSON.stringify(body) }); }
-export async function getStudentTimetable()       { return request("/admin/timetable/student"); }
-export async function getTeacherTimetableData()   { return request("/admin/timetable/teacher"); }
-export async function getParentTimetable()        { return request("/admin/timetable/parent"); }
+export async function getStudentTimetable() { return request("/admin/timetable/student"); }
+export async function getTeacherTimetableData() { return request("/admin/timetable/teacher"); }
+export async function getParentTimetable() { return request("/admin/timetable/parent"); }
 
 // ── Batch Courses (subjects) ──────────────────────────────────────────────────
-export async function getBatchCourses(batchId)           { return request(`/admin/batches/${batchId}/courses`); }
-export async function addCourseToBatch(batchId, courseId){ return request(`/admin/batches/${batchId}/courses`, { method: "POST", body: JSON.stringify({ courseId }) }); }
+export async function getBatchCourses(batchId) { return request(`/admin/batches/${batchId}/courses`); }
+export async function addCourseToBatch(batchId, courseId) { return request(`/admin/batches/${batchId}/courses`, { method: "POST", body: JSON.stringify({ courseId }) }); }
 export async function removeCourseFromBatch(batchId, courseId) { return request(`/admin/batches/${batchId}/courses/${courseId}`, { method: "DELETE" }); }
 export async function enrollCourse(courseId) {
   return request(`/student/enroll/${courseId}`, {
@@ -335,45 +335,45 @@ export async function enrollCourse(courseId) {
 }
 
 // ── Chat (Teacher ↔ Parent one-on-one) ───────────────────────────────────────
-export async function searchTeachersForChat(q)         { return request(`/parent/chat/search-teachers?q=${encodeURIComponent(q)}`); }
-export async function getParentConversations()         { return request("/parent/chat/conversations"); }
+export async function searchTeachersForChat(q) { return request(`/parent/chat/search-teachers?q=${encodeURIComponent(q)}`); }
+export async function getParentConversations() { return request("/parent/chat/conversations"); }
 export async function getParentChatMessages(teacherId) { return request(`/parent/chat/messages/${teacherId}`); }
 export async function sendParentMessage(teacherId, content) {
   return request(`/parent/chat/send/${teacherId}`, { method: "POST", body: JSON.stringify({ content }) });
 }
-export async function searchParentsForChat(q)          { return request(`/teacher/chat/search-parents?q=${encodeURIComponent(q)}`); }
-export async function getTeacherConversations()        { return request("/teacher/chat/conversations"); }
+export async function searchParentsForChat(q) { return request(`/teacher/chat/search-parents?q=${encodeURIComponent(q)}`); }
+export async function getTeacherConversations() { return request("/teacher/chat/conversations"); }
 export async function getTeacherChatMessages(parentId) { return request(`/teacher/chat/messages/${parentId}`); }
 export async function sendTeacherMessage(parentId, content) {
   return request(`/teacher/chat/send/${parentId}`, { method: "POST", body: JSON.stringify({ content }) });
 }
 
 // ── Exam Management (Teacher) ─────────────────────────────────────────────────
-export async function getTeacherExams(courseId)        { return request(`/teacher/exams?courseId=${courseId}`); }
-export async function createExam(body)                 { return request("/teacher/exams", { method: "POST", body: JSON.stringify(body) }); }
-export async function startExam(id, body)              { return request(`/teacher/exams/${id}/start`, { method: "PATCH", body: JSON.stringify(body || {}) }); }
-export async function endExam(id)                      { return request(`/teacher/exams/${id}/end`, { method: "PATCH", body: JSON.stringify({}) }); }
-export async function postponeExam(id, body)           { return request(`/teacher/exams/${id}/postpone`, { method: "PATCH", body: JSON.stringify(body) }); }
-export async function cancelExam(id, body)             { return request(`/teacher/exams/${id}/cancel`, { method: "PATCH", body: JSON.stringify(body) }); }
-export async function deleteExam(id)                   { return request(`/teacher/exams/${id}`, { method: "DELETE" }); }
-export async function getExamResults(id)               { return request(`/teacher/exams/${id}/results`); }
-export async function saveExamEvaluation(id, body)     { return request(`/teacher/exams/${id}/evaluate`, { method: "POST", body: JSON.stringify(body) }); }
-export async function finishExamEvaluation(id, body)   { return request(`/teacher/exams/${id}/finish`, { method: "PATCH", body: JSON.stringify(body) }); }
+export async function getTeacherExams(courseId) { return request(`/teacher/exams?courseId=${courseId}`); }
+export async function createExam(body) { return request("/teacher/exams", { method: "POST", body: JSON.stringify(body) }); }
+export async function startExam(id, body) { return request(`/teacher/exams/${id}/start`, { method: "PATCH", body: JSON.stringify(body || {}) }); }
+export async function endExam(id) { return request(`/teacher/exams/${id}/end`, { method: "PATCH", body: JSON.stringify({}) }); }
+export async function postponeExam(id, body) { return request(`/teacher/exams/${id}/postpone`, { method: "PATCH", body: JSON.stringify(body) }); }
+export async function cancelExam(id, body) { return request(`/teacher/exams/${id}/cancel`, { method: "PATCH", body: JSON.stringify(body) }); }
+export async function deleteExam(id) { return request(`/teacher/exams/${id}`, { method: "DELETE" }); }
+export async function getExamResults(id) { return request(`/teacher/exams/${id}/results`); }
+export async function saveExamEvaluation(id, body) { return request(`/teacher/exams/${id}/evaluate`, { method: "POST", body: JSON.stringify(body) }); }
+export async function finishExamEvaluation(id, body) { return request(`/teacher/exams/${id}/finish`, { method: "PATCH", body: JSON.stringify(body) }); }
 export async function getExamDetail(id) { return request(`/teacher/exams/${id}`); }
 
 // ── Ultra Super Admin ─────────────────────────────────────────────────────────
-export async function usaGetStats()                    { return request("/ultra-super-admin/stats"); }
-export async function usaGetOrganizations()            { return request("/ultra-super-admin/organizations"); }
-export async function usaCreateOrganization(body)      { return request("/ultra-super-admin/organizations", { method:"POST", body:JSON.stringify(body) }); }
-export async function usaUpdateOrganization(id, body)  { return request(`/ultra-super-admin/organizations/${id}`, { method:"PUT", body:JSON.stringify(body) }); }
-export async function usaToggleOrgActive(id)           { return request(`/ultra-super-admin/organizations/${id}/toggle-active`, { method:"PATCH" }); }
-export async function usaGetSuperAdmins()              { return request("/ultra-super-admin/super-admins"); }
-export async function usaCreateSuperAdmin(body)        { return request("/ultra-super-admin/super-admins", { method:"POST", body:JSON.stringify(body) }); }
-export async function usaToggleAdminActive(id)         { return request(`/ultra-super-admin/admins/${id}/toggle-active`, { method:"PATCH" }); }
+export async function usaGetStats() { return request("/ultra-super-admin/stats"); }
+export async function usaGetOrganizations() { return request("/ultra-super-admin/organizations"); }
+export async function usaCreateOrganization(body) { return request("/ultra-super-admin/organizations", { method: "POST", body: JSON.stringify(body) }); }
+export async function usaUpdateOrganization(id, body) { return request(`/ultra-super-admin/organizations/${id}`, { method: "PUT", body: JSON.stringify(body) }); }
+export async function usaToggleOrgActive(id) { return request(`/ultra-super-admin/organizations/${id}/toggle-active`, { method: "PATCH" }); }
+export async function usaGetSuperAdmins() { return request("/ultra-super-admin/super-admins"); }
+export async function usaCreateSuperAdmin(body) { return request("/ultra-super-admin/super-admins", { method: "POST", body: JSON.stringify(body) }); }
+export async function usaToggleAdminActive(id) { return request(`/ultra-super-admin/admins/${id}/toggle-active`, { method: "PATCH" }); }
 // Users scoped by organization — called from USA dashboard
-export async function usaGetStudentsByOrg(orgId)       { return request(`/ultra-super-admin/organizations/${orgId}/students`); }
-export async function usaGetTeachersByOrg(orgId)       { return request(`/ultra-super-admin/organizations/${orgId}/teachers`); }
-export async function usaGetParentsByOrg(orgId)        { return request(`/ultra-super-admin/organizations/${orgId}/parents`); }
+export async function usaGetStudentsByOrg(orgId) { return request(`/ultra-super-admin/organizations/${orgId}/students`); }
+export async function usaGetTeachersByOrg(orgId) { return request(`/ultra-super-admin/organizations/${orgId}/teachers`); }
+export async function usaGetParentsByOrg(orgId) { return request(`/ultra-super-admin/organizations/${orgId}/parents`); }
 
 // ── Teacher Reviews ──────────────────────────────────────────────────────────
 export async function submitTeacherReview(teacherId, rating, reviewText) {
@@ -522,6 +522,31 @@ export async function usaToggleOrgFeature(orgId, featureId) {
   });
 }
 
+export async function usaUpdateOrgCredentials(orgId, orgPassword) {
+  return request(`/ultra-super-admin/organizations/${orgId}/credentials`, {
+    method: "PUT",
+    body: JSON.stringify({ orgPassword })
+  });
+}
+
+export async function usaGetOrgSidebarFeatures(orgId) {
+  return request(`/ultra-super-admin/organizations/${orgId}/sidebar-features`);
+}
+
+export async function usaSaveOrgSidebarFeatures(orgId, items) {
+  return request(`/ultra-super-admin/organizations/${orgId}/sidebar-features`, {
+    method: "PUT",
+    body: JSON.stringify(items)
+  });
+}
+
+export async function verifyOrganizationCredentials(identifier, password) {
+  return request("/public/organization/verify", {
+    method: "POST",
+    body: JSON.stringify({ identifier, password })
+  });
+}
+
 // ── Organization Features (Public/Common) ────────────────────────────────────
 export async function getOrganizationFeatures(orgId) {
   const res = await fetch(`${API_BASE}/public/organizations/${orgId}/features`);
@@ -534,7 +559,7 @@ export async function uploadFile(file) {
   const raw = localStorage.getItem("zenelait-auth");
   let token = null;
   if (raw) {
-    try { token = JSON.parse(raw).accessToken; } catch {}
+    try { token = JSON.parse(raw).accessToken; } catch { }
   }
 
   const formData = new FormData();
@@ -697,7 +722,7 @@ export async function downloadMonthlyAttendancePdf(courseId, month) {
   const raw = localStorage.getItem("zenelait-auth");
   let token = null;
   if (raw) {
-    try { token = JSON.parse(raw).accessToken; } catch {}
+    try { token = JSON.parse(raw).accessToken; } catch { }
   }
   const url = `${API_BASE}/teacher/courses/${courseId}/attendance/download?month=${month || ""}`;
   const res = await fetch(url, {
@@ -735,4 +760,4 @@ export async function usaApprovePasswordReset(id) {
 export async function usaRejectPasswordReset(id) {
   return request(`/ultra-super-admin/password-reset-requests/${id}/reject`, { method: "POST" });
 }
-
+

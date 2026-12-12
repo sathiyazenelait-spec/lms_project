@@ -216,6 +216,30 @@ public class UltraSuperAdminController {
         return ResponseEntity.ok(ApiResponse.ok("Organization feature toggled successfully", null));
     }
 
+    @PutMapping("/organizations/{orgId}/credentials")
+    public ResponseEntity<ApiResponse<Void>> updateOrganizationCredentials(
+            @PathVariable Long orgId,
+            @RequestBody Map<String, String> body) {
+        usaService.updateOrganizationCredentials(orgId, body.get("orgPassword"));
+        return ResponseEntity.ok(ApiResponse.ok("Organization credentials updated successfully", null));
+    }
+
+    @GetMapping("/organizations/{orgId}/sidebar-features")
+    public ResponseEntity<ApiResponse<List<com.zenelait.lms.entity.OrganizationSidebarFeature>>> getSidebarFeatures(
+            @PathVariable Long orgId,
+            @RequestParam(required = false) String role) {
+        return ResponseEntity.ok(ApiResponse.ok(usaService.getOrganizationSidebarFeatures(orgId, role)));
+    }
+
+    @PutMapping("/organizations/{orgId}/sidebar-features")
+    public ResponseEntity<ApiResponse<List<com.zenelait.lms.entity.OrganizationSidebarFeature>>> saveSidebarFeatures(
+            @PathVariable Long orgId,
+            @RequestBody List<Map<String, Object>> items) {
+        return ResponseEntity.ok(ApiResponse.ok(
+                "Sidebar features updated successfully",
+                usaService.saveOrganizationSidebarFeatures(orgId, items)));
+    }
+
     // ── Subscription Package Endpoints ────────────────────────────────────────
 
     @PostMapping("/packages")

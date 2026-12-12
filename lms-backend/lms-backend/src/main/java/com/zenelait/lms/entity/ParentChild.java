@@ -28,4 +28,7 @@ public class ParentChild {
     @JsonIgnoreProperties({"password", "authorities", "accountNonExpired", "accountNonLocked",
                            "credentialsNonExpired", "enabled", "hibernateLazyInitializer", "handler"})
     private Student child;
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

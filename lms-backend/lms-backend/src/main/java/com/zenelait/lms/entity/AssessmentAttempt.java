@@ -49,4 +49,7 @@ public class AssessmentAttempt {
 
     @Builder.Default
     private boolean resultsPublished = false;
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

@@ -71,4 +71,7 @@ public class AssignmentSubmission {
         double percentage = (this.marksObtained * 100.0) / maxMarks;
         return String.format("%.1f%%", percentage);
     }
+
+    @Column(name = "organization_id")
+    private Long organizationId;
 }

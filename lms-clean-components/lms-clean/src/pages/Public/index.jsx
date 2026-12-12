@@ -1036,7 +1036,7 @@ const Circular3DShowcase = ({ items, onNavigate }) => {
       <div
         style={{
           position: "relative",
-          height: 310,
+          height: 440,
           perspective: "1300px",
           display: "flex",
           alignItems: "center",
@@ -1048,8 +1048,8 @@ const Circular3DShowcase = ({ items, onNavigate }) => {
           ref={ringRef}
           style={{
             position: "relative",
-            width: 220,
-            height: 220,
+            width: 255,
+            height: 295,
             transformStyle: "preserve-3d",
             transition: "transform 0.12s ease-out",
           }}
@@ -1091,7 +1091,7 @@ const Circular3DShowcase = ({ items, onNavigate }) => {
                   <div style={{ fontFamily: "Syne", fontSize: 16, fontWeight: 800, color: T.text, marginBottom: 6 }}>
                     {item.name}
                   </div>
-                  <div style={{ fontSize: 11.5, color: T.muted, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                  <div style={{ fontSize: 12, color: T.muted, lineHeight: 1.5 }}>
                     {item.desc}
                   </div>
                 </div>
@@ -2332,11 +2332,10 @@ const PublicWebsite = ({ onGoToLogin }) => {
           }}
         />
         <div
+          className="lms-bg-veil"
           style={{
             position: "absolute",
             inset: 0,
-            background: T.bg,
-            opacity: 0.72,
           }}
         />
         {/* 3D Floating Cinematic Stage */}
@@ -2562,6 +2561,18 @@ const PublicWebsite = ({ onGoToLogin }) => {
           50% { transform: translateY(-4px); }
         }
 
+        .lms-bg-veil {
+          background: ${T.bg};
+          opacity: 0.72;
+          transition: opacity 0.35s ease;
+        }
+        :root[data-theme="bright"] .lms-bg-veil {
+          opacity: 0;
+        }
+        :root[data-theme="bright"] .lms-3d-prism {
+          backdrop-filter: none;
+        }
+
         .lms-video-bg-motion {
           animation: kenBurns3D 22s ease-in-out infinite alternate;
           will-change: transform;
@@ -2761,7 +2772,7 @@ const PublicWebsite = ({ onGoToLogin }) => {
 
         /* --- Moving Animated Gradient Heading --- */
         .lms-text-animated-gradient {
-          font-family: 'Playfair Display', serif;
+          font-family: 'Times New Roman', Times, serif;
           background: linear-gradient(120deg, ${T.white} 0%, ${T.accent} 25%, ${T.primaryL} 50%, ${T.accent} 75%, ${T.white} 100%);
           background-size: 200% auto;
           -webkit-background-clip: text;

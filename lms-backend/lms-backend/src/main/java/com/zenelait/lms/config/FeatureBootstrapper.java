@@ -2,8 +2,10 @@ package com.zenelait.lms.config;
 
 import com.zenelait.lms.entity.Feature;
 import com.zenelait.lms.entity.Organization;
+import com.zenelait.lms.entity.SubscriptionPackage;
 import com.zenelait.lms.repository.FeatureRepository;
 import com.zenelait.lms.repository.OrganizationRepository;
+import com.zenelait.lms.repository.SubscriptionPackageRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -20,6 +22,8 @@ public class FeatureBootstrapper {
 
     private final FeatureRepository featureRepository;
     private final OrganizationRepository organizationRepository;
+    private final SubscriptionPackageRepository subscriptionPackageRepository;
+    private final org.springframework.security.crypto.password.PasswordEncoder passwordEncoder;
 
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
@@ -100,6 +104,66 @@ public class FeatureBootstrapper {
                     organizationRepository.save(org);
                     log.info("Assigned feature {} to organization {}", saved.getFeatureKey(), org.getName());
                 }
+            }
+        }
+
+        bootstrapPackages();
+        bootstrapOrganizationCredentials();
+    }
+
+    private void bootstrapOrganizationCredentials() {
+        for (Organization org : organizationRepository.findAll()) {
+            if (org.getOrgPassword() == null || org.getOrgPassword().isBlank()) {
+                org.setOrgPassword(passwordEncoder.encode("org123"));
+                organizationRepository.save(org);
+                log.info("Initialized default org credentials for {} ({})", org.getName(), org.getOrgCode());
+            }
+        }
+    }
+
+    private void bootstrapPackages() {
+        List<SubscriptionPackage> defaultPackages = List.of(
+            SubscriptionPackage.builder()
+                .name("Standard")
+                .description("Essential LMS for growing academies — courses, attendance, exams & parent portal.")
+                .price(999.0)
+                .packageType("MONTHLY")
+                .durationDays(30)
+                .active(true)
+                .build(),
+            SubscriptionPackage.builder()
+                .name("Midiet")
+                .description("Mid-tier institutional suite — includes live classes, parent wallet, Razorpay fees & analytics.")
+                .price(1499.0)
+                .packageType("MONTHLY")
+                .durationDays(30)
+                .active(true)
+                .build(),
+            SubscriptionPackage.builder()
+                .name("Premium")
+                .description("Full enterprise access with AI assistant, custom certificates, priority support & unlimited batches.")
+                .price(2499.0)
+                .packageType("MONTHLY")
+                .durationDays(30)
+                .active(true)
+                .build(),
+            SubscriptionPackage.builder()
+                .name("Customizable Package")
+                .description("Tailored enterprise plan with custom modules, branding, dedicated cloud & SLA.")
+                .price(4999.0)
+                .packageType("YEARLY")
+                .durationDays(365)
+                .active(true)
+                .build()
+        );
+
+        List<SubscriptionPackage> existing = subscriptionPackageRepository.findAll();
+        for (SubscriptionPackage pkg : defaultPackages) {
+            boolean exists = existing.stream()
+                    .anyMatch(p -> p.getName() != null && p.getName().equalsIgnoreCase(pkg.getName()));
+            if (!exists) {
+                subscriptionPackageRepository.save(pkg);
+                log.info("Created default subscription package: {}", pkg.getName());
             }
         }
     }
