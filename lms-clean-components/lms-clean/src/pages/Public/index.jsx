@@ -1036,7 +1036,7 @@ const Circular3DShowcase = ({ items, onNavigate }) => {
       <div
         style={{
           position: "relative",
-          height: 540,
+          height: 600,
           padding: "30px 0",
           perspective: "1300px",
           display: "flex",
@@ -1050,8 +1050,8 @@ const Circular3DShowcase = ({ items, onNavigate }) => {
           ref={ringRef}
           style={{
             position: "relative",
-            width: 255,
-            height: 295,
+            width: 235,
+            height: 210,
             transformStyle: "preserve-3d",
             transition: "transform 0.12s ease-out",
           }}
@@ -1066,7 +1066,7 @@ const Circular3DShowcase = ({ items, onNavigate }) => {
                 style={{
                   position: "absolute",
                   inset: 0,
-                  padding: "20px 18px",
+                  padding: "14px 16px",
                   borderRadius: 18,
                   background: T.card,
                   backdropFilter: "blur(20px) saturate(140%)",
