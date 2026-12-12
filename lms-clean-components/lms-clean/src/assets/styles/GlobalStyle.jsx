@@ -55,8 +55,28 @@ const GlobalStyle = () => (
     ::-webkit-scrollbar-track{background:${T.bg2};}
     ::-webkit-scrollbar-thumb{background:${T.border};border-radius:3px;}
     ::-webkit-scrollbar-thumb:hover{background:${T.primary};}
-    input,select,textarea{font-family:Arial,sans-serif;}
+    input,select,textarea{font-family:Arial,sans-serif;color:${T.text};}
     button,a{font-family:Arial,sans-serif;cursor:pointer;}
+
+    :root[data-theme="bright"] input,
+    :root[data-theme="bright"] select,
+    :root[data-theme="bright"] textarea {
+      color: #09090B !important;
+    }
+    :root[data-theme="bright"] input::placeholder,
+    :root[data-theme="bright"] textarea::placeholder {
+      color: #4B5563 !important;
+    }
+    :root[data-theme="bright"] [style*="color: rgb(255, 255, 255)"],
+    :root[data-theme="bright"] [style*="color:#fff"],
+    :root[data-theme="bright"] [style*="color: #fff"] {
+      color: #09090B !important;
+    }
+    :root[data-theme="bright"] button[style*="linear-gradient"],
+    :root[data-theme="bright"] .stats-banner,
+    :root[data-theme="bright"] .stats-banner * {
+      color: #FFFFFF !important;
+    }
     @keyframes fadeUp{from{opacity:0;transform:translateY(24px);}to{opacity:1;transform:translateY(0);}}
     @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
     @keyframes pulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(124,58,237,.7);}70%{transform:scale(1.05);box-shadow:0 0 0 12px rgba(124,58,237,0);}}

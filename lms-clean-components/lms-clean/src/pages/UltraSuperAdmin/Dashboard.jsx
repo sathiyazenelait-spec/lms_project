@@ -18,6 +18,74 @@ import {
 } from "../../api/auth";
 import { SIDEBARS } from "../../components/Layout";
 
+const FALLBACK_SIDEBARS = {
+  admin: [
+    { key: "overview", icon: "📊", label: "Dashboard" },
+    { key: "profile", icon: "👤", label: "My Profile" },
+    { key: "subscription", icon: "💎", label: "Subscription Plan" },
+    { key: "password_resets", icon: "🔑", label: "Password Resets" },
+    { key: "users", icon: "👥", label: "Manage Users" },
+    { key: "departments", icon: "🏢", label: "Departments" },
+    { key: "courses", icon: "📚", label: "Course Management" },
+    { key: "batches", icon: "🏫", label: "Batch Management" },
+    { key: "leaves", icon: "🌴", label: "Leaves & Working Days" },
+    { key: "timetable", icon: "📅", label: "Timetable" },
+    { key: "fees", icon: "💳", label: "Fee Setup & Manage" },
+    { key: "payments", icon: "💰", label: "Payment Tracking" },
+    { key: "revenue", icon: "📈", label: "Revenue Analytics" },
+    { key: "enrollments", icon: "📥", label: "Enrollment Requests" },
+    { key: "ratings", icon: "⭐", label: "Teacher Ratings" },
+    { key: "staff", icon: "👨‍💼", label: "Staff Performance" },
+    { key: "certifications", icon: "🎓", label: "Certifications" },
+    { key: "queries", icon: "📩", label: "Contact Queries" },
+    { key: "notifications", icon: "🔔", label: "Notifications" },
+    { key: "meetings", icon: "📹", label: "Schedule Meetings" },
+  ],
+  teacher: [
+    { key: "overview", icon: "📊", label: "Dashboard" },
+    { key: "profile", icon: "👤", label: "My Profile" },
+    { key: "courses", icon: "📚", label: "My Courses" },
+    { key: "liveclasses", icon: "🎥", label: "Live Classes" },
+    { key: "attendance", icon: "✅", label: "Attendance" },
+    { key: "grading", icon: "📝", label: "Grading & Exams" },
+    { key: "timetable", icon: "📅", label: "Timetable" },
+    { key: "forum", icon: "💬", label: "Course Forums" },
+    { key: "performance", icon: "⭐", label: "My Performance" },
+    { key: "messages", icon: "💬", label: "Messages" },
+    { key: "announcements", icon: "📢", label: "Announcements" },
+    { key: "certifications", icon: "🎓", label: "Certifications" },
+    { key: "notifications", icon: "🔔", label: "Notifications" },
+    { key: "meetings", icon: "📹", label: "Meetings" },
+  ],
+  student: [
+    { key: "overview", icon: "📊", label: "Dashboard" },
+    { key: "profile", icon: "👤", label: "My Profile" },
+    { key: "announcements", icon: "📢", label: "Announcements" },
+    { key: "courses", icon: "📚", label: "My Courses" },
+    { key: "learning", icon: "🎥", label: "Learning Board" },
+    { key: "timetable", icon: "📅", label: "Schedules" },
+    { key: "tasks", icon: "📝", label: "Tasks & Assignments" },
+    { key: "assessments", icon: "⚡", label: "Online Assessments" },
+    { key: "forum", icon: "💬", label: "Course Forums" },
+    { key: "performance", icon: "📈", label: "Performance" },
+    { key: "certificates", icon: "🎓", label: "Certificates" },
+    { key: "fees", icon: "💳", label: "Fees & Payments" },
+    { key: "notifications", icon: "🔔", label: "Notifications" },
+  ],
+  parent: [
+    { key: "overview", icon: "📊", label: "Dashboard" },
+    { key: "profile", icon: "👤", label: "My Profile" },
+    { key: "children", icon: "👶", label: "Child Profiles" },
+    { key: "tracking", icon: "📈", label: "Course & Attendance" },
+    { key: "results", icon: "📝", label: "Assignments & Results" },
+    { key: "fees", icon: "💳", label: "Fees & Payments" },
+    { key: "timetable", icon: "📅", label: "Child's Timetable" },
+    { key: "messages", icon: "💬", label: "Message Teacher" },
+    { key: "notifications", icon: "🔔", label: "Notifications" },
+  ],
+};
+const ROLE_SIDEBARS = SIDEBARS || FALLBACK_SIDEBARS;
+
 const C = { gold:"#F59E0B", red:"#EF4444", green:"#10B981", blue:"#06B6D4", purple:"#7C3AED" };
 const PAGE_SIZE = 20;
 
@@ -277,7 +345,7 @@ export default function UltraSuperAdminDashboard({ auth, onLogout }) {
       const payload = [];
       ["admin", "teacher", "student", "parent"].forEach(r => {
         const upper = r.toUpperCase();
-        (SIDEBARS[r] || []).filter(it => !it.section).forEach(it => {
+        (ROLE_SIDEBARS?.[r] || []).filter(it => !it.section).forEach(it => {
           const k = `${upper}:${it.key}`;
           const enabled = customizeMap[k] !== undefined ? customizeMap[k] : true;
           payload.push({ role: upper, featureKey: it.key, enabled });
@@ -1860,7 +1928,7 @@ export default function UltraSuperAdminDashboard({ auth, onLogout }) {
                 <div style={{ padding:32, textAlign:"center", color:T.muted }}><Spinner /> Loading sidebar features…</div>
               ) : (
                 <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill, minmax(260px, 1fr))", gap:10 }}>
-                  {(SIDEBARS[customizeRole.toLowerCase()] || [])
+                  {(ROLE_SIDEBARS?.[customizeRole.toLowerCase()] || [])
                     .filter(it => !it.section)
                     .map(it => {
                       const k = `${customizeRole}:${it.key}`;
