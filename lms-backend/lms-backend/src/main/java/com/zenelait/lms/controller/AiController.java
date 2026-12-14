@@ -135,11 +135,9 @@ public class AiController {
     }
 
     @PostMapping("/chat")
-    public ResponseEntity<ApiResponse<Map<String, String>>> chat(@RequestBody Map<String, String> body) {
-        String message = body.get("message");
-        if (message == null || message.trim().isEmpty()) {
-            return ResponseEntity.badRequest().body(ApiResponse.error("Message cannot be empty"));
-        }
+    public ResponseEntity<ApiResponse<Map<String, String>>> chat(
+            @jakarta.validation.Valid @RequestBody com.zenelait.lms.dto.request.AiChatRequest body) {
+        String message = body.getMessage().trim();
 
         // Get authentication details
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();

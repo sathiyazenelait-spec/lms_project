@@ -18,6 +18,8 @@ import com.zenelait.lms.service.mail.EmailService;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +46,7 @@ public class SubscriptionService {
 
     // ── Package CRUD ─────────────────────────────────────────────────────────
 
+    @CacheEvict(value = "packages", allEntries = true)
     public SubscriptionPackage createPackage(SubscriptionPackage pkg) {
         if (pkg.getDurationDays() == null || pkg.getDurationDays() <= 0) {
             pkg.setDurationDays(pkg.getPackageType().equalsIgnoreCase("YEARLY") ? 365 : 30);
@@ -51,14 +54,19 @@ public class SubscriptionService {
         return packageRepository.save(pkg);
     }
 
+    @Cacheable(value = "packages", key = "'all'")
+    @Transactional(readOnly = true)
     public List<SubscriptionPackage> getAllPackages() {
         return packageRepository.findAll();
     }
 
+    @Cacheable(value = "packages", key = "'active'")
+    @Transactional(readOnly = true)
     public List<SubscriptionPackage> getActivePackages() {
         return packageRepository.findByActiveTrue();
     }
 
+    @CacheEvict(value = "packages", allEntries = true)
     public SubscriptionPackage togglePackageActive(Long id) {
         SubscriptionPackage pkg = packageRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Package not found: " + id));
@@ -66,6 +74,7 @@ public class SubscriptionService {
         return packageRepository.save(pkg);
     }
 
+    @CacheEvict(value = "packages", allEntries = true)
     public void deletePackage(Long id) {
         packageRepository.deleteById(id);
     }

@@ -219,8 +219,8 @@ public class UltraSuperAdminController {
     @PutMapping("/organizations/{orgId}/credentials")
     public ResponseEntity<ApiResponse<Void>> updateOrganizationCredentials(
             @PathVariable Long orgId,
-            @RequestBody Map<String, String> body) {
-        usaService.updateOrganizationCredentials(orgId, body.get("orgPassword"));
+            @Valid @RequestBody com.zenelait.lms.dto.request.OrgCredentialsRequest body) {
+        usaService.updateOrganizationCredentials(orgId, body.getOrgPassword());
         return ResponseEntity.ok(ApiResponse.ok("Organization credentials updated successfully", null));
     }
 

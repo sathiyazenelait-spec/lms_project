@@ -66,12 +66,9 @@ public class PublicController {
 
     @PostMapping("/organization/verify")
     public ResponseEntity<ApiResponse<Map<String, Object>>> verifyOrganizationCredentials(
-            @RequestBody Map<String, String> body) {
-        String identifier = body.getOrDefault("identifier", body.getOrDefault("email", "")).trim();
-        String password   = body.getOrDefault("password", "").trim();
-        if (identifier.isEmpty() || password.isEmpty()) {
-            return bad("Organization ID/Email and password are required.");
-        }
+            @jakarta.validation.Valid @RequestBody com.zenelait.lms.dto.request.OrgVerifyRequest body) {
+        String identifier = body.getIdentifier().trim();
+        String password   = body.getPassword().trim();
         Organization org = orgRepo.findByOrgCodeIgnoreCase(identifier)
                 .or(() -> orgRepo.findByEmailIgnoreCase(identifier))
                 .orElse(null);
